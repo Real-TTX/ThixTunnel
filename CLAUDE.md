@@ -9,10 +9,10 @@ A tray / menu bar application for **Windows and macOS** around `ssh -N -J … -L
 setup (Windows) / app bundle (macOS), OTA updates. Concept and acceptance criteria: `docs/konzept.md`. UI language: German.
 Code, comments and identifiers: English.
 
-Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.2** (the desktop toolkit of MatDesign,
+Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.3.2** (the desktop toolkit of MatDesign,
 copied into `src/ThixTunnel/MatDesktop/`: Fluent underneath, MatUi's tokens, light and dark, the "Apple-like" flat look), xUnit,
 the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The desktop app follows MatDesign's rules DESK, TRAY and SETUP
-(`docs/DESKTOP.md` in MatDesign; MatDesktop and its README are on MatDesign's branch `feature/desktop-and-services`).
+(`docs/DESKTOP.md` in MatDesign; MatDesktop and its README are on MatDesign's branch `dev`).
 
 ## Build / run / test
 
