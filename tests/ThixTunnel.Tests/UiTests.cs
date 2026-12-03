@@ -190,6 +190,50 @@ public sealed class UiTests
     }
 
     [AvaloniaFact]
+    public void TheWindowStartsWhereItWasAndCentredInItsDefaultSizeWhenThatIsOffTheScreens()
+    {
+        using var data = new UiData();
+        var probe = new MainWindow();
+        var screen = probe.ScreenAreas().Single(area => area.IsPrimary);
+        Close(probe);
+
+        // on the screen: where it was, and a move, a resize and maximising are remembered
+        SettingsService.RememberWindow(screen.X + 30, screen.Y + 20, 900, 600, "Normal");
+        var window = Show(new MainWindow());
+        Assert.Equal(new PixelPoint(screen.X + 30, screen.Y + 20), window.Position);
+        Assert.Equal((900d, 600d), (window.Width, window.Height));
+
+        window.Position = new PixelPoint(screen.X + 50, screen.Y + 40);
+        window.Width = 1000;
+        Settle(window);
+        window.CapturePlacement();
+        window.WindowState = WindowState.Maximized;
+        Settle(window);
+        window.CapturePlacement();
+        var saved = SettingsService.Get();
+        Assert.Equal((screen.X + 50, screen.Y + 40, 1000d, 600d, "Maximized"), (saved.WindowX, saved.WindowY, saved.WindowWidth, saved.WindowHeight, saved.WindowMode));
+        Close(window);
+
+        // on a screen that is gone: maximised again, its normal bounds the default size centred on the primary screen
+        SettingsService.RememberWindow(screen.Right + 4000, screen.Y, 2400, 1500, "Maximized");
+        var again = new MainWindow();
+        var defaults = new AppSettings();
+        var height = Math.Min(defaults.WindowHeight, screen.Height / screen.Scaling);
+        Assert.Equal(WindowState.Maximized, again.WindowState);
+        Assert.Equal((defaults.WindowWidth, height), (again.Width, again.Height));
+        Assert.True(MatWindowPlacement.IsVisible(again.Position.X, again.Position.Y, again.Width, again.Height, [screen]));
+
+        // normal and off the screens: centred in the default size
+        SettingsService.RememberWindow(screen.Right + 4000, screen.Y, 2400, 1500, "Normal");
+        var normal = new MainWindow();
+        Assert.Equal(WindowState.Normal, normal.WindowState);
+        Assert.Equal((defaults.WindowWidth, height), (normal.Width, normal.Height));
+        Assert.Equal(screen.X + ((screen.Width - (int)Math.Round(defaults.WindowWidth * screen.Scaling)) / 2), normal.Position.X);
+        Close(again);
+        Close(normal);
+    }
+
+    [AvaloniaFact]
     public void TheSnapshotDrawsEveryWindow()
     {
         using var data = new TestData();
@@ -202,9 +246,10 @@ public sealed class UiTests
         }
     }
 
-    private static MainWindow Open()
+    private static MainWindow Open() => Show(new MainWindow { Width = 1100, Height = 720 });
+
+    private static MainWindow Show(MainWindow window)
     {
-        var window = new MainWindow { Width = 1100, Height = 720 };
         window.Show();
         Settle(window);
         return window;

@@ -9,7 +9,7 @@ A tray / menu bar application for **Windows and macOS** around `ssh -N -J … -L
 setup (Windows) / app bundle (macOS), OTA updates. Concept and acceptance criteria: `docs/konzept.md`. UI language: German.
 Code, comments and identifiers: English.
 
-Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.2** (the desktop toolkit of MatDesign,
+Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.4** (the desktop toolkit of MatDesign,
 copied into `src/ThixTunnel/MatDesktop/`: Fluent underneath, MatUi's tokens, light and dark, the "Apple-like" flat look), xUnit,
 the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The desktop app follows MatDesign's rules DESK, TRAY and SETUP
 (`docs/DESKTOP.md` in MatDesign; MatDesktop and its README are on MatDesign's branch `feature/desktop-and-services`).
@@ -41,13 +41,16 @@ the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The deskto
 
 ```
 src/ThixTunnel.Core  (net10.0, no UI; Windows-only parts behind OperatingSystem checks)
-  Models/            SshProfile, TunnelRoute, AppSettings, AppData (the JSON file), TunnelStatus, ListQuery, BusinessException,
+  Models/            SshProfile, TunnelRoute, AppSettings (with the main window's WindowX / WindowY / WindowWidth / WindowHeight / WindowMode =
+                     MatDesktop's MatWindowPlacement, written only by SettingsService.RememberWindow), AppData (the JSON file), TunnelStatus, ListQuery, BusinessException,
                      InstallerConfig (+ InstallerSwitch, InstallerFileType, InstallChoices, SetupAction, SetupRequest)
   installer.json     what the setup offers (SETUP-08): desktopShortcut / autostart / automaticUpdates with defaults, "fileTypes": []
                      (the export ends in .json: no own file type); embedded, and CI copies it into the update manifest as "installer"
   Business/          THE business layer, static classes. Every change calls AccessPolicy first (permission check in the business layer):
                      AccessPolicy (policies LockConfiguration / DenyNetworkBinding / DisableUpdates: Windows HKLM\SOFTWARE\Policies\
-                     ThixTunnel, macOS configuration profile info.schmoldt.thixtunnel), ProfileService, RouteService, SettingsService,
+                     ThixTunnel, macOS configuration profile info.schmoldt.thixtunnel), ProfileService, RouteService, SettingsService
+                     (RememberWindow = place, normal size and mode Normal | Maximized | FullScreen – anything else is Normal –, RememberMenu:
+                     no configuration, a locked one does not stop them),
                      AutostartService (Windows HKCU Run, macOS LaunchAgent; "--autostart"), TunnelManager (sessions, states,
                      retries, pause, leftover ssh processes after a crash on macOS), UpdateService (manifest with one package per
                      platform, download, SHA-256; the restart says "--tray", asked for in the window or with the window open
@@ -72,7 +75,9 @@ src/ThixTunnel  (Avalonia app on MatDesktop, the same program on Windows and mac
                      exit code 2 on a wrong argument; --configure on both systems; Windows: --uninstall [--quiet] / --quiet / --update
                      (restarts in the tray) / single-file exe outside the program folder), MatTheme with the accent #1A6FD1 and the appearance setting, MatSingleInstance per
                      data folder (Windows: exit signal for the setup), tray / menu bar, Info (TRAY-05), Dock "reopen", network events
-  MainWindow         THE window (MatWindow): MatTitleBar (logo + word mark, the state of all tunnels and "Automatik pausieren" in the
+  MainWindow         THE window (MatWindow): starts where it was (MatWindow.RestorePlacement: off the screens connected now centred in its
+                     default size, maximised or full screen again on the screen where it was – else the primary one – with normal bounds
+                     that fit; PlacementChanged → SettingsService.RememberWindow); MatTitleBar (logo + word mark, the state of all tunnels and "Automatik pausieren" in the
                      middle), MatNav (Verbindungen; Einstellungen below the line; version = About at the foot; folds to a rail), the
                      page host with a back stack (OpenPage / GoBack, Esc). X / Esc hide (DESK-06). Strg/⌘+1, Strg/⌘+, Strg/⌘+B, Strg/⌘+F.
                      AppEvents.DataChanged: a save/delete/import of the UI redraws lists and the tray menu

@@ -161,6 +161,25 @@ public sealed class BusinessLayerTests : IDisposable
         Assert.False(UpdateService.IsNewer(manifest, "release", 43));
         Assert.False(UpdateService.IsNewer(manifest, "nightly", 12));
     }
+
+    [Fact]
+    public void TheWindowPlaceAndModeAreRememberedAndAStrangeModeIsNormal()
+    {
+        var settings = SettingsService.Get();
+        Assert.Equal((null, null, "Normal"), (settings.WindowX, settings.WindowY, settings.WindowMode));
+
+        SettingsService.RememberWindow(-1800, 120, 900.4, 600, "Maximized");
+        DataStore.Reset(); // as if the application had been restarted
+        settings = SettingsService.Get();
+        Assert.Equal((-1800, 120, 900d, 600d, "Maximized"), (settings.WindowX, settings.WindowY, settings.WindowWidth, settings.WindowHeight, settings.WindowMode));
+
+        // the folded menu is remembered on its own and leaves the place alone
+        SettingsService.RememberMenu(true);
+        Assert.Equal((true, -1800, "Maximized"), (SettingsService.Get().IsMenuFolded, SettingsService.Get().WindowX, SettingsService.Get().WindowMode));
+
+        SettingsService.RememberWindow(10, 20, 900, 600, "Minimized");
+        Assert.Equal((10, 20, "Normal"), (SettingsService.Get().WindowX, SettingsService.Get().WindowY, SettingsService.Get().WindowMode));
+    }
 }
 
 [Collection(SharedStateCollection.Name)]
