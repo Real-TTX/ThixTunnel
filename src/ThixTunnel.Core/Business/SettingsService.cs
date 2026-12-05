@@ -51,11 +51,14 @@ public static class SettingsService
         return settings;
     }
 
+    /// <summary>The modes of the main window that are remembered (MatDesktop's MatWindowMode): never minimised.</summary>
+    private static readonly HashSet<string> WindowModes = new(StringComparer.Ordinal) { "Normal", "Maximized", "FullScreen" };
+
     /// <summary>
-    /// Remembers the state of the window (size, folded menu). That is no configuration: a locked configuration
-    /// (LockConfiguration) does not stop it, and nothing else of the settings changes.
+    /// Remembers where the window is (place, normal size, mode: MatDesktop's MatWindowPlacement). That is no configuration: a locked
+    /// configuration (LockConfiguration) does not stop it, and nothing else of the settings changes. A mode it does not know is "Normal".
     /// </summary>
-    public static void RememberWindow(double width, double height, bool isMenuFolded)
+    public static void RememberWindow(int? x, int? y, double width, double height, string mode)
     {
         if (width < 100 || height < 100 || double.IsNaN(width) || double.IsNaN(height))
         {
@@ -64,9 +67,14 @@ public static class SettingsService
 
         DataStore.Update(data =>
         {
+            data.Settings.WindowX = x;
+            data.Settings.WindowY = y;
             data.Settings.WindowWidth = Math.Round(width);
             data.Settings.WindowHeight = Math.Round(height);
-            data.Settings.IsMenuFolded = isMenuFolded;
+            data.Settings.WindowMode = WindowModes.Contains(mode) ? mode : "Normal";
         });
     }
+
+    /// <summary>Remembers the folded menu of the window; like <see cref="RememberWindow"/> no configuration.</summary>
+    public static void RememberMenu(bool isMenuFolded) => DataStore.Update(data => data.Settings.IsMenuFolded = isMenuFolded);
 }

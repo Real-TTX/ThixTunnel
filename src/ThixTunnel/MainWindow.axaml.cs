@@ -1,11 +1,12 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
 using MatDesktop;
 using ThixTunnel.Core.Business;
 using ThixTunnel.Core.Infrastructure;
+using ThixTunnel.Core.Models;
 using ThixTunnel.Pages;
 
 namespace ThixTunnel;
@@ -17,7 +18,6 @@ namespace ThixTunnel;
 /// </summary>
 public partial class MainWindow : MatWindow
 {
-    private readonly DispatcherTimer _sizeTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private readonly MatNavItem _navConnections;
     private readonly MatNavItem _navSettings;
     private readonly Lazy<TunnelListPage> _connections;
@@ -32,9 +32,16 @@ public partial class MainWindow : MatWindow
         _connections = new(() => new TunnelListPage(this));
         _settings = new(() => new SettingsPage(this));
         var settings = SettingsService.Get();
-        Width = Math.Max(MinWidth, settings.WindowWidth);
-        Height = Math.Max(MinHeight, settings.WindowHeight);
-        FitIntoScreen();
+        // where it was; outside the screens connected now centred in its default size, maximised again on its screen (MatDesktop)
+        var defaults = new AppSettings();
+        RestorePlacement(
+            new MatWindowPlacement(
+                settings.WindowX,
+                settings.WindowY,
+                Math.Max(MinWidth, settings.WindowWidth),
+                Math.Max(MinHeight, settings.WindowHeight),
+                MatWindowPlacement.ParseMode(settings.WindowMode)),
+            new Size(defaults.WindowWidth, defaults.WindowHeight));
 
         // The X (and Esc, Alt+F4) only hides: the tunnels keep running, the tray / menu bar icon stays (DESK-06).
         TitleBar.Logo = Ui.Logo;
@@ -57,18 +64,9 @@ public partial class MainWindow : MatWindow
         Sidebar.ItemInvoked += (_, item) => Navigate(item);
         Sidebar.AboutRequested += (_, _) => ShowAbout();
         Sidebar.UpdateRequested += (_, _) => ShowSettings(SettingsPage.UpdatesTab);
-        Sidebar.FoldChanged += (_, _) => RememberWindow();
-
-        _sizeTimer.Tick += (_, _) =>
-        {
-            _sizeTimer.Stop();
-            RememberWindow();
-        };
-        Resized += (_, _) =>
-        {
-            _sizeTimer.Stop();
-            _sizeTimer.Start();
-        };
+        Sidebar.FoldChanged += (_, _) => SettingsService.RememberMenu(Sidebar.IsFolded);
+        PlacementChanged += (_, placement) =>
+            SettingsService.RememberWindow(placement.X, placement.Y, placement.Width, placement.Height, placement.Mode.ToString());
 
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         UpdateCoordinator.Checked += (_, _) => Ui.Post(RefreshUpdate);
@@ -166,27 +164,6 @@ public partial class MainWindow : MatWindow
         }
 
         base.OnClosing(e);
-    }
-
-    /// <summary>A remembered size never makes the window larger than the screen it opens on.</summary>
-    private void FitIntoScreen()
-    {
-        if (Screens.Primary is null)
-        {
-            return;
-        }
-
-        var workArea = WorkArea();
-        Width = Math.Min(Width, workArea.Width - 32);
-        Height = Math.Min(Height, workArea.Height - 32);
-    }
-
-    private void RememberWindow()
-    {
-        if (WindowState == WindowState.Normal)
-        {
-            SettingsService.RememberWindow(Width, Height, Sidebar.IsFolded);
-        }
     }
 
     private void ShowSection(MatNavItem item)

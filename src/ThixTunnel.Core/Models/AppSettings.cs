@@ -29,10 +29,21 @@ public sealed class AppSettings
     /// <summary>Light, dark or like the system.</summary>
     public AppearanceChoice Appearance { get; set; } = AppearanceChoice.System;
 
-    /// <summary>Size of the main window (remembered, DESK-03).</summary>
+    /// <summary>The normal size of the main window (remembered, DESK-03; also while it is maximised: the size it goes back to).</summary>
     public double WindowWidth { get; set; } = 1100;
 
     public double WindowHeight { get; set; } = 720;
+
+    /// <summary>
+    /// Where the main window was: its top left corner in the units of the desktop (MatDesktop's MatWindowPlacement), null when it was never
+    /// placed (it starts centred). At the start MatDesktop checks it against the screens connected now.
+    /// </summary>
+    public int? WindowX { get; set; }
+
+    public int? WindowY { get; set; }
+
+    /// <summary>How the main window was shown: Normal, Maximized or FullScreen (MatWindowMode; it starts so again).</summary>
+    public string WindowMode { get; set; } = "Normal";
 
     /// <summary>The menu of the main window folded to its rail (remembered, DESK-04).</summary>
     public bool IsMenuFolded { get; set; }
