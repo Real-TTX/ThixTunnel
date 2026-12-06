@@ -145,8 +145,10 @@ public sealed class TransferAndInstallTests : IDisposable
         Assert.NotNull(config.DesktopShortcut);
         Assert.NotNull(config.Autostart);
         Assert.NotNull(config.AutomaticUpdates);
+        Assert.NotNull(config.MinimizeToTray);
         Assert.Empty(config.FileTypes); // the export ends in ".json": no file type of its own
         Assert.Equal<(bool?, bool?, bool?)>((false, true, true), (InstallerOptions.Defaults.DesktopShortcut, InstallerOptions.Defaults.Autostart, InstallerOptions.Defaults.AutomaticUpdates));
+        Assert.True(InstallerOptions.Defaults.MinimizeToTray); // the tunnels run in the background: into the tray by default
     }
 
     [Fact]
@@ -166,12 +168,16 @@ public sealed class TransferAndInstallTests : IDisposable
         Assert.Empty(InstallerOptions.Parse(["--quiet", "--file-types=default"]).Choices.FileTypes!);
         Assert.Equal(SetupAction.Configure, InstallerOptions.Parse(["--configure", "--autostart=yes"]).Action);
         Assert.Equal(SetupAction.Uninstall, InstallerOptions.Parse(["--uninstall", "--quiet"]).Action);
+        Assert.False(InstallerOptions.Parse(["--configure", "--minimize-to-tray=no"]).Choices.MinimizeToTray);
+        Assert.True(InstallerOptions.Parse(["--quiet", "--minimize-to-tray=ja"]).Choices.MinimizeToTray);
+        Assert.Equal(["--minimize-to-tray=yes"], InstallerOptions.ToArguments(new InstallChoices(MinimizeToTray: true)));
 
         // the start at sign-in ("--autostart" without a value) and the tray start stay what they were
         Assert.Equal(SetupAction.None, InstallerOptions.Parse(["--autostart"]).Action);
         Assert.Equal(SetupAction.None, InstallerOptions.Parse(["--tray"]).Action);
 
         Assert.Throws<BusinessException>(() => InstallerOptions.Parse(["--quiet", "--autostart=vielleicht"]));
+        Assert.Throws<BusinessException>(() => InstallerOptions.Parse(["--quiet", "--minimize-to-tray=maybe"]));
         Assert.Throws<BusinessException>(() => InstallerOptions.Parse(["--quiet", "--file-types=.json"]));
         Assert.Throws<BusinessException>(() => InstallerOptions.Parse(["--quiet", "--color=blue"]));
         Assert.Throws<BusinessException>(() => InstallerOptions.Parse(["--tray", "--autostart=yes"]));
@@ -180,6 +186,8 @@ public sealed class TransferAndInstallTests : IDisposable
         // an option the app does not offer is refused
         InstallerOptions.UseConfigForTests(InstallerOptions.Config with { DesktopShortcut = null });
         Assert.Throws<BusinessException>(() => InstallerOptions.Parse(["--quiet", "--desktop-shortcut=yes"]));
+        InstallerOptions.UseConfigForTests(InstallerOptions.Config with { MinimizeToTray = null });
+        Assert.Throws<BusinessException>(() => InstallerOptions.Parse(["--quiet", "--minimize-to-tray=yes"]));
     }
 
     [WindowsFact]
@@ -188,9 +196,10 @@ public sealed class TransferAndInstallTests : IDisposable
     {
         var options = ThixTunnel.Setup.ThixTunnelSetup.Options().ToList();
 
-        Assert.Equal(["autostart:True", "shortcut:False", "updates:True"], options.Select(option => $"{option.Key}:{option.IsOn}"));
-        var choices = ThixTunnel.Setup.ThixTunnelSetup.Choices(new Dictionary<string, bool> { ["autostart"] = false, ["shortcut"] = true, ["updates"] = true });
-        Assert.Equal(["--desktop-shortcut=yes", "--autostart=no", "--automatic-updates=yes", "--file-types=none"], InstallerOptions.ToArguments(choices));
+        Assert.Equal(["autostart:True", "tray:True", "shortcut:False", "updates:True"], options.Select(option => $"{option.Key}:{option.IsOn}"));
+        Assert.Equal(TrayBehavior.Title, options.Single(option => option.Key == "tray").Title);
+        var choices = ThixTunnel.Setup.ThixTunnelSetup.Choices(new Dictionary<string, bool> { ["autostart"] = false, ["tray"] = false, ["shortcut"] = true, ["updates"] = true });
+        Assert.Equal(["--desktop-shortcut=yes", "--autostart=no", "--automatic-updates=yes", "--minimize-to-tray=no", "--file-types=none"], InstallerOptions.ToArguments(choices));
     }
 
     [WindowsFact]
@@ -217,6 +226,7 @@ public sealed class TransferAndInstallTests : IDisposable
         Assert.True(InstallService.HasDesktopShortcut);
         Assert.False(AutostartService.IsEnabled());
         Assert.True(SettingsService.Get().InstallUpdatesAutomatically);
+        Assert.True(SettingsService.Get().MinimizeToTray, "not given: the default of installer.json");
         Assert.Contains("Installation abgeschlossen", steps);
         using (var key = Registry.CurrentUser.OpenSubKey(TestUninstallKey))
         {
@@ -240,6 +250,13 @@ public sealed class TransferAndInstallTests : IDisposable
         Assert.True(SettingsService.Get().InstallUpdatesAutomatically);
         var current = InstallerOptions.Current();
         Assert.Equal<(bool?, bool?, bool?)>((false, true, true), (current.DesktopShortcut, current.Autostart, current.AutomaticUpdates));
+        Assert.True(current.MinimizeToTray);
+
+        // "--minimize-to-tray=no" (ThixLauncher's install dialog): no tray icon, closing ends ThixTunnel
+        InstallService.Install(setup, InstallerOptions.Parse(["--update", "--minimize-to-tray=no"]).Choices, _ => { });
+        Assert.False(SettingsService.Get().MinimizeToTray);
+        Assert.False(InstallerOptions.Current().MinimizeToTray);
+        Assert.True(AutostartService.IsEnabled());
 
         var removeLater = InstallService.Uninstall(deleteUserData: false, _ => { });
 

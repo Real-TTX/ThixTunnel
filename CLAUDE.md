@@ -41,10 +41,10 @@ the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The deskto
 
 ```
 src/ThixTunnel.Core  (net10.0, no UI; Windows-only parts behind OperatingSystem checks)
-  Models/            SshProfile, TunnelRoute, AppSettings (with the main window's WindowX / WindowY / WindowWidth / WindowHeight / WindowMode =
+  Models/            SshProfile, TunnelRoute, AppSettings (MinimizeToTray = "Anwendung ins Tray minimieren", on by default; the main window's WindowX / WindowY / WindowWidth / WindowHeight / WindowMode =
                      MatDesktop's MatWindowPlacement, written only by SettingsService.RememberWindow), AppData (the JSON file), TunnelStatus, ListQuery, BusinessException,
                      InstallerConfig (+ InstallerSwitch, InstallerFileType, InstallChoices, SetupAction, SetupRequest)
-  installer.json     what the setup offers (SETUP-08): desktopShortcut / autostart / automaticUpdates with defaults, "fileTypes": []
+  installer.json     what the setup offers (SETUP-08): desktopShortcut / autostart / automaticUpdates / minimizeToTray with defaults, "fileTypes": []
                      (the export ends in .json: no own file type); embedded, and CI copies it into the update manifest as "installer"
   Business/          THE business layer, static classes. Every change calls AccessPolicy first (permission check in the business layer):
                      AccessPolicy (policies LockConfiguration / DenyNetworkBinding / DisableUpdates: Windows HKLM\SOFTWARE\Policies\
@@ -60,7 +60,7 @@ src/ThixTunnel.Core  (net10.0, no UI; Windows-only parts behind OperatingSystem 
                      "Installierte Apps" entry, uninstall; Install(source, InstallChoices?) = the given choices over Current()
                      when installed, else the defaults), InstallerOptions (SETUP-08 of MatDesign, the same contract in every Thix
                      app: Config from installer.json, Defaults, Parse of --quiet / --update / --configure [--desktop-shortcut=yes|no
-                     --autostart=yes|no --automatic-updates=yes|no --file-types=none|default] [--start] - an unknown option or value
+                     --autostart=yes|no --automatic-updates=yes|no --minimize-to-tray=yes|no --file-types=none|default] [--start] - an unknown option or value
                      = BusinessException = exit code 2, nothing installed; a bare "--autostart" stays the sign-in start;
                      ToArguments, Current, Apply), KeySetupService (password profile -> own ed25519 key via ssh-keygen,
                      authorized_keys through the jump hosts at the first manual connect, profile switched to the key; POSIX servers)
@@ -79,14 +79,15 @@ src/ThixTunnel  (Avalonia app on MatDesktop, the same program on Windows and mac
                      default size, maximised or full screen again on the screen where it was – else the primary one – with normal bounds
                      that fit; PlacementChanged → SettingsService.RememberWindow); MatTitleBar (logo + word mark, the state of all tunnels and "Automatik pausieren" in the
                      middle), MatNav (Verbindungen; Einstellungen below the line; version = About at the foot; folds to a rail), the
-                     page host with a back stack (OpenPage / GoBack, Esc). X / Esc hide (DESK-06). Strg/⌘+1, Strg/⌘+, Strg/⌘+B, Strg/⌘+F.
+                     page host with a back stack (OpenPage / GoBack, Esc). X / Esc hide (DESK-06) – with "Anwendung ins Tray minimieren"
+                     off the X ends ThixTunnel (CloseToTrayOrExit → ExitRequested → App.ExitApplication) and Esc does not hide. Strg/⌘+1, Strg/⌘+, Strg/⌘+B, Strg/⌘+F.
                      AppEvents.DataChanged: a save/delete/import of the UI redraws lists and the tray menu
   Pages/             TunnelList (main page: connect/disconnect only, toolbar above, no add/edit/delete - managing happens only in
                      the settings, by decision of the owner), Settings (tabs Allgemein | Verbindungen | SSH-Profile | Import / Export |
                      Updates | Erweitert; switches apply at once), RouteList / ProfileList (the tabs), TunnelEdit / ProfileEdit (pages
                      with tabs), About. All built in code from the controls below.
   Setup/             ThixTunnelSetup (Windows): MatSetupWindow for install / update / uninstall (SETUP-01 … SETUP-04); its
-                     Options step comes from installer.json (Options / Choices, SETUP-08)
+                     Options step comes from installer.json (Options / Choices, SETUP-08: autostart, "tray", shortcut, updates)
   Controls/          ONE code base per control: ListToolbar (search, filter, sort + direction -> ListQuery), EntityList (+ EntityRow:
                      MatList + MatCardRow, state tint and word, trailing button, chevron), ListLayout / EditLayout (the list page and
                      the create/update page; EditLayout.Run shows a BusinessException at the MatFormField named by FormErrors.Field
@@ -94,6 +95,12 @@ src/ThixTunnel  (Avalonia app on MatDesktop, the same program on Windows and mac
   Tray/              TrayIcon (MatTray + MatTrayMenu in the order of TRAY-01, own items: every connection, Automatik pausieren;
                      MatTrayIcons draw the state dot; MatNotification only for what the user did not cause)
   Dialogs/           ConfirmDialog (async), AskPassWindow (SSH_ASKPASS in MatDialogChrome: answer goes to stdout straight to ssh)
+  TrayBehavior.cs    "Anwendung ins Tray minimieren" (AppSettings.MinimizeToTray): Title / Description (Windows / macOS words, the same in
+                     Einstellungen, the setup and ThixLauncher), ApplyTrayIcon (the tray icon only while on; at start and on
+                     SettingsService.SettingsChanged – the TrayIcon object stays, notifications are MatNotification windows), ApplyDock
+                     (macOS: the activation policy – regular while the window is shown, accessory when it hides; off: always in the Dock;
+                     Program sets ShowInDock from the setting, the SSH_ASKPASS dialog stays in the Dock). Off: no tray icon, every start
+                     shows the window
   TunnelStates.cs    a tunnel's state in words / colour token, ThixTunnel's overall MatState and summary (list, title bar, tray, Info)
   Snapshot.cs        "--snapshot <folder>": every window headless, light and dark
   Ui.cs              logo/icon, UI thread, OpenExternal/OpenFolder, form helpers (Button, IconButton, Field, Row, Switch, Card, Page)
