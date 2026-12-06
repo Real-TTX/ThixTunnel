@@ -31,6 +31,8 @@ public sealed class SettingsPage : UserControl, IRefreshable
     private readonly TabControl _tabs = new() { Margin = new Thickness(0, 12, 0, 0) };
     private readonly InfoBar _pageMessage = new() { Margin = new Thickness(0, 14, 0, 0) };
     private readonly ToggleSwitch _autostart;
+    private readonly ToggleSwitch _tray;
+    private readonly MatSettingRow _trayRow;
     private readonly ToggleSwitch _notify;
     private readonly ComboBox _appearance;
     private readonly ToggleSwitch _checkUpdates;
@@ -54,6 +56,9 @@ public sealed class SettingsPage : UserControl, IRefreshable
         var locked = AccessPolicy.IsConfigurationLocked;
 
         _autostart = Ui.Switch("Bei der Anmeldung starten", false, _ => SaveSwitches());
+        _tray = Ui.Switch(TrayBehavior.Title, false, _ => SaveSwitches());
+        // "Anwendung ins Tray minimieren" (TrayBehavior: its description says what it does on this system)
+        _trayRow = Ui.Row(TrayBehavior.Title, TrayBehavior.Description, _tray);
         _notify = Ui.Switch("Bei Verbindungsfehlern benachrichtigen", false, _ => SaveSwitches());
         _appearance = new ComboBox { MinWidth = 170, ItemsSource = new[] { "Wie das System", "Hell", "Dunkel" } };
         Avalonia.Automation.AutomationProperties.SetName(_appearance, "Erscheinungsbild");
@@ -101,6 +106,11 @@ public sealed class SettingsPage : UserControl, IRefreshable
 
     public ToggleSwitch AutostartSwitch => _autostart;
 
+    /// <summary>"Anwendung ins Tray minimieren" (Allgemein, right after the autostart).</summary>
+    public ToggleSwitch TraySwitch => _tray;
+
+    public MatSettingRow TrayRow => _trayRow;
+
     public ComboBox AppearanceChoice => _appearance;
 
     public TextBox SshPathBox => _sshPath;
@@ -119,12 +129,13 @@ public sealed class SettingsPage : UserControl, IRefreshable
         var settings = SettingsService.Get();
         var locked = AccessPolicy.IsConfigurationLocked;
         _autostart.IsChecked = settings.StartWithWindows;
+        _tray.IsChecked = settings.MinimizeToTray;
         _notify.IsChecked = settings.NotifyOnErrors;
         _appearance.SelectedIndex = (int)settings.Appearance;
         _checkUpdates.IsChecked = settings.CheckForUpdates;
         _installAutomatically.IsChecked = settings.InstallUpdatesAutomatically;
         _sshPath.Text = settings.SshExecutablePath;
-        foreach (var control in new Control[] { _autostart, _notify, _appearance, _checkUpdates, _sshPath })
+        foreach (var control in new Control[] { _autostart, _tray, _notify, _appearance, _checkUpdates, _sshPath })
         {
             control.IsEnabled = !locked;
         }
@@ -158,10 +169,11 @@ public sealed class SettingsPage : UserControl, IRefreshable
                 "ThixTunnel startet unsichtbar im Infobereich / in der Menüleiste; Verbindungen mit Auto-Verbindung werden aufgebaut.", _autostart));
         }
 
+        rows.Children.Add(_trayRow);
         rows.Children.Add(Ui.Row("Bei Verbindungsfehlern benachrichtigen", "Ein kurzer Hinweis am Bildschirmrand, wenn ein Tunnel nicht verbinden kann.", _notify));
         rows.Children.Add(Ui.Row("Erscheinungsbild", "Hell, dunkel oder wie das System – es wechselt mit ihm.", _appearance, last: true));
         var hint = new InfoBar { Margin = new Thickness(0, 14, 0, 0) };
-        hint.Show("Automatisches Verbinden legst du je Verbindung fest (Verbindungen › Bearbeiten › Automatisierung). Das Fenster schließt sich nur: die Tunnel laufen weiter, „Beenden“ im Menü des Symbols trennt alle.", InfoSeverity.Info);
+        hint.Show("Automatisches Verbinden legst du je Verbindung fest (Verbindungen › Bearbeiten › Automatisierung). Mit „Anwendung ins Tray minimieren“ schließt sich das Fenster nur: die Tunnel laufen weiter, „Beenden“ im Menü des Symbols trennt alle. Ohne die Option beendet Schließen ThixTunnel und trennt alle Tunnel.", InfoSeverity.Info);
         return new StackPanel { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left, Children = { rows, hint } };
     }
 
@@ -289,6 +301,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
 
         var settings = SettingsService.Get();
         settings.StartWithWindows = _autostart.IsChecked == true;
+        settings.MinimizeToTray = _tray.IsChecked == true;
         settings.NotifyOnErrors = _notify.IsChecked == true;
         settings.Appearance = (AppearanceChoice)Math.Max(0, _appearance.SelectedIndex);
         settings.CheckForUpdates = _checkUpdates.IsChecked == true;

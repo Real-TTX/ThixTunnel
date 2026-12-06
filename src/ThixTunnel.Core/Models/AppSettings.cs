@@ -23,6 +23,14 @@ public sealed class AppSettings
     /// <summary>Install found updates without asking (full auto update).</summary>
     public bool InstallUpdatesAutomatically { get; set; }
 
+    /// <summary>
+    /// "Anwendung ins Tray minimieren" (installer.json, Einstellungen › Allgemein): on, the icon in the tray (macOS: the menu bar, in the Dock
+    /// only while the window is open) and closing the window only hides it – the tunnels keep running; off, no tray icon, closing the window
+    /// ends ThixTunnel (like "Beenden": every tunnel is disconnected) and a start in the background shows the window. On by default: the
+    /// tunnels of ThixTunnel run in the background.
+    /// </summary>
+    public bool MinimizeToTray { get; set; } = true;
+
     /// <summary>Optional path of ssh; empty = the system OpenSSH (Windows OpenSSH, /usr/bin/ssh).</summary>
     public string SshExecutablePath { get; set; } = "";
 
