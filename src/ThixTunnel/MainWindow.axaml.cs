@@ -13,7 +13,8 @@ namespace ThixTunnel;
 
 /// <summary>
 /// The main window: the connections (connect / disconnect), the settings (where connections and profiles are managed) and
-/// About, as pages of one window. Edit pages open inside it with a back stack; Esc goes back one page, then hides the window.
+/// About, as pages of one window. Edit pages open inside it with a back stack; Esc goes back one page, then hides the window (only with
+/// "Anwendung ins Tray minimieren" on – TrayBehavior; off, closing the window ends ThixTunnel and Esc stays on the first page).
 ///   Strg/⌘+1 Verbindungen · Strg/⌘+, Einstellungen · Strg/⌘+B fold the menu · Strg/⌘+F the search of the list.
 /// </summary>
 public partial class MainWindow : MatWindow
@@ -43,12 +44,13 @@ public partial class MainWindow : MatWindow
                 MatWindowPlacement.ParseMode(settings.WindowMode)),
             new Size(defaults.WindowWidth, defaults.WindowHeight));
 
-        // The X (and Esc, Alt+F4) only hides: the tunnels keep running, the tray / menu bar icon stays (DESK-06).
+        // The X (and Alt+F4) only hides: the tunnels keep running, the tray / menu bar icon stays (DESK-06) – unless "Anwendung ins Tray
+        // minimieren" is off: then the X ends ThixTunnel (CloseToTrayOrExit). Esc hides only into the tray, it never ends ThixTunnel.
         TitleBar.Logo = Ui.Logo;
         TitleBar.CloseRequested += (_, e) =>
         {
             e.Handled = true;
-            Hide();
+            CloseToTrayOrExit();
         };
 
         var command = Ui.CommandKey.Name;
@@ -93,6 +95,7 @@ public partial class MainWindow : MatWindow
     /// <summary>Shows the window (tray, Dock, second start) in front of the others.</summary>
     public void ShowInFront()
     {
+        TrayBehavior.ApplyDock(windowShown: true);
         if (!IsVisible)
         {
             Show();
@@ -157,13 +160,34 @@ public partial class MainWindow : MatWindow
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
+        // The X (and Alt+F4) only hides: the tunnels keep running in the tray / menu bar – unless "Anwendung ins Tray minimieren" is
+        // off: then ThixTunnel ends.
         if (!IsExiting)
         {
             e.Cancel = true;
-            Hide();
+            CloseToTrayOrExit();
         }
 
         base.OnClosing(e);
+    }
+
+    /// <summary>
+    /// Raised when closing the window should end ThixTunnel ("Anwendung ins Tray minimieren" is off); App ends it like "Beenden". Tests
+    /// listen here instead of ending the test host.
+    /// </summary>
+    public event EventHandler? ExitRequested;
+
+    /// <summary>The X, Alt+F4 and Cmd+W: into the tray when "Anwendung ins Tray minimieren" is on (macOS: out of the Dock as well), else ThixTunnel ends.</summary>
+    public void CloseToTrayOrExit()
+    {
+        if (!TrayBehavior.MinimizeToTray)
+        {
+            ExitRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        Hide();
+        TrayBehavior.ApplyDock(windowShown: false);
     }
 
     private void ShowSection(MatNavItem item)
@@ -193,9 +217,10 @@ public partial class MainWindow : MatWindow
                 {
                     GoBack();
                 }
-                else
+                else if (TrayBehavior.MinimizeToTray)
                 {
-                    Hide();
+                    // only into the tray: Esc never ends ThixTunnel (without the tray the window stays)
+                    CloseToTrayOrExit();
                 }
 
                 return;

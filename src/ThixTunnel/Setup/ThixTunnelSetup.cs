@@ -120,6 +120,11 @@ internal static class ThixTunnelSetup
             yield return MatSetupOption.Autostart("Im Infobereich, ohne Fenster; Verbindungen mit Auto-Verbindung werden aufgebaut") with { IsOn = autostart.Default };
         }
 
+        if (config.MinimizeToTray is { } tray)
+        {
+            yield return new MatSetupOption("tray", TrayBehavior.Title, TrayBehavior.Description, tray.Default);
+        }
+
         if (config.DesktopShortcut is { } shortcut)
         {
             yield return MatSetupOption.DesktopShortcut("Ein Startmenü-Eintrag wird immer angelegt") with { IsOn = shortcut.Default };
@@ -141,7 +146,8 @@ internal static class ThixTunnelSetup
         options.TryGetValue("shortcut", out var shortcut) ? shortcut : null,
         options.TryGetValue("autostart", out var autostart) ? autostart : null,
         options.TryGetValue("updates", out var updates) ? updates : null,
-        InstallerOptions.Config.FileTypes.Where(type => options.GetValueOrDefault(FileTypeKey + type.Extension)).Select(type => type.Extension).ToList());
+        InstallerOptions.Config.FileTypes.Where(type => options.GetValueOrDefault(FileTypeKey + type.Extension)).Select(type => type.Extension).ToList(),
+        options.TryGetValue("tray", out var tray) ? tray : null);
 
     private const string FileTypeKey = "type:";
 
