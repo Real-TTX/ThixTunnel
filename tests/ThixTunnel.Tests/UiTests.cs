@@ -34,6 +34,73 @@ public static class UiTestApp
 public sealed class UiTests
 {
     [AvaloniaFact]
+    public void Anwendung_ins_Tray_minimieren_turned_off_takes_the_tray_icon_away_and_closing_ends_ThixTunnel()
+    {
+        using var data = new UiData();
+        var icon = new Avalonia.Controls.TrayIcon();
+        Avalonia.Controls.TrayIcon.SetIcons(Application.Current!, [icon]);
+        var window = Open();
+        var exits = 0;
+        window.ExitRequested += (_, _) => exits++;
+        try
+        {
+            // on by default (the tunnels run in the background): the icon is there, the X and Esc only hide
+            Assert.True(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.True(icon.IsVisible);
+            window.CloseToTrayOrExit();
+            Settle(window);
+            Assert.False(window.IsVisible);
+            Assert.Equal(0, exits);
+            window.ShowInFront();
+            Settle(window);
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Settle(window);
+            Assert.False(window.IsVisible);
+
+            // turned off in Einstellungen › Allgemein: no icon, the X ends ThixTunnel instead of hiding into a tray that is not there
+            window.ShowSettings(SettingsPage.GeneralTab);
+            window.ShowInFront();
+            Settle(window);
+            var page = window.SettingsPage;
+            Assert.True(page.TraySwitch.IsChecked);
+            Assert.Contains("Schließen beendet ThixTunnel", page.TrayRow.Description);
+            page.TraySwitch.IsChecked = false;
+            Settle(window);
+            Assert.False(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.False(icon.IsVisible);
+            window.Close();
+            Settle(window);
+            Assert.Equal(1, exits);
+            Assert.True(window.IsVisible);
+
+            // Esc never ends ThixTunnel: without the tray the window stays
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Settle(window);
+            Assert.True(window.IsVisible);
+            Assert.Equal(1, exits);
+
+            // on again: the icon comes back, the X hides
+            page.TraySwitch.IsChecked = true;
+            Settle(window);
+            Assert.True(SettingsService.Get().MinimizeToTray);
+            TrayBehavior.ApplyTrayIcon();
+            Assert.True(icon.IsVisible);
+            window.Close();
+            Settle(window);
+            Assert.False(window.IsVisible);
+            Assert.Equal(1, exits);
+        }
+        finally
+        {
+            Avalonia.Controls.TrayIcon.SetIcons(Application.Current!, []);
+            icon.Dispose();
+            Close(window);
+        }
+    }
+
+    [AvaloniaFact]
     public void TheConnectionsOnlyConnectAndHaveTheToolbarAbove()
     {
         using var data = new UiData();

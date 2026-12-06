@@ -8,7 +8,8 @@ internal static class Program
 {
     /// <summary>
     /// One program for everything (App decides): the application, the SSH_ASKPASS dialog and - on Windows - the setup.
-    /// The application ends only through "Beenden" (tray / menu bar), not when its last window closes (DESK-06).
+    /// The application ends through "Beenden" (tray / menu bar, DESK-06) – when its window closes only with "Anwendung ins Tray minimieren"
+    /// off (TrayBehavior).
     /// </summary>
     [STAThread]
     public static int Main(string[] args)
@@ -29,8 +30,14 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            // macOS: the menu of the program in German, without "About Avalonia" (MatAppMenu). It sets the MacOSPlatformOptions itself
-            // (a later .With(new MacOSPlatformOptions …) would undo it); ShowInDock stays true, their default.
-            .UseMatAppMenu()
+            // "Anwendung ins Tray minimieren" on: it starts in the menu bar only, the Dock shows it while its window is open (TrayBehavior);
+            // off: an ordinary app in the Dock. The SSH_ASKPASS dialog stays in the Dock as before.
+            // DisableDefaultApplicationMenuItems: the menu of the program in German, without "About Avalonia" (MatAppMenu) – set here and
+            // not with UseMatAppMenu(): Avalonia keeps only the last MacOSPlatformOptions, the two would undo each other.
+            .With(new MacOSPlatformOptions
+            {
+                ShowInDock = Core.Infrastructure.AskPassProtocol.IsAskPassInvocation(out _) || !Core.Business.SettingsService.Get().MinimizeToTray,
+                DisableDefaultApplicationMenuItems = true,
+            })
             .LogToTrace();
 }
