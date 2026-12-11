@@ -76,7 +76,7 @@ src/ThixTunnel.Core  (net10.0, no UI; Windows-only parts behind OperatingSystem 
 src/ThixTunnel  (Avalonia app on MatDesktop, the same program on Windows and macOS)
   Program.cs / App.axaml(.cs)  start-up: snapshot mode, askpass mode, setup mode (RunSetupIfRequested: InstallerOptions.Parse,
                      exit code 2 on a wrong argument; --configure on both systems; Windows: --uninstall [--quiet] / --quiet / --update
-                     (restarts in the tray) / single-file exe outside the program folder), MatTheme with the accent #1A6FD1 and the appearance setting, MatSingleInstance per
+                     (restarts in the tray) / single-file exe outside the program folder), MatTheme with the accent #4338CA and the appearance setting, MatSingleInstance per
                      data folder (Windows: exit signal for the setup), tray / menu bar, Info (TRAY-05), Dock "reopen", network events
   MainWindow         THE window (MatWindow): starts where it was (MatWindow.RestorePlacement: off the screens connected now centred in its
                      default size, maximised or full screen again on the screen where it was – else the primary one – with normal bounds

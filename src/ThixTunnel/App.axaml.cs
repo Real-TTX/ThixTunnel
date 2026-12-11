@@ -27,7 +27,7 @@ public partial class App : Application
     public const string TrayArgument = "--tray";
 
     /// <summary>ThixTunnel's accent (IDENT-01): the blue of the logo's portal, deep enough for white text (4.95:1).</summary>
-    public const string Accent = "#1A6FD1";
+    public const string Accent = "#4338CA";
 
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private MatSingleInstance? _instance;
