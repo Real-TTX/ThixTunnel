@@ -55,6 +55,11 @@ public partial class App : Application
         MatText.Language = "de";
         // the icon of every window (MatWindow.DefaultIcon): the main window, the dialogs, the setup
         MatTheme.Install(this, new MatThemeOptions(Accent) { Icon = Ui.AppIcon });
+        // macOS: the menu of the program – "Über ThixTunnel" opens the About page, "Einstellungen …" (⌘,) the settings, both in the main window
+        // (shown first, also from the menu bar alone, as the tray does); nothing while the setup runs.
+        MatAppMenu.Install(this, "ThixTunnel",
+            about: () => ShowMainWindow(window => window.ShowAbout()),
+            settings: () => ShowMainWindow(window => window.ShowSettings()));
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -111,6 +116,22 @@ public partial class App : Application
         TunnelManager.AskPassProgram = ExecutablePath;
         _mainWindow = new MainWindow();
         _trayIcon = new TrayIcon(this);
+
+        // "ThixTunnel beenden" (⌘Q) in the menu of macOS asks the lifetime to shut down, which the main window would only hide:
+        // end as "Beenden" of the tray / menu bar does.
+        if (_desktop is not null)
+        {
+            _desktop.ShutdownRequested += (_, request) =>
+            {
+                if (_isExiting)
+                {
+                    return;
+                }
+
+                request.Cancel = true;
+                Ui.Post(ExitApplication);
+            };
+        }
 
         // After an update asked for in the window (or with the window open) the window comes back, even though the restart says "--tray".
         var startHidden = (args.Contains(TrayArgument) || args.Contains(AutostartService.StartupArgument)) && !UpdateService.TakeShowWindowAfterUpdate();

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using MatDesktop;
 
 namespace ThixTunnel;
 
@@ -28,6 +29,8 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            .With(new MacOSPlatformOptions { ShowInDock = true })
+            // macOS: the menu of the program in German, without "About Avalonia" (MatAppMenu). It sets the MacOSPlatformOptions itself
+            // (a later .With(new MacOSPlatformOptions …) would undo it); ShowInDock stays true, their default.
+            .UseMatAppMenu()
             .LogToTrace();
 }

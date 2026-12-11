@@ -9,7 +9,7 @@ A tray / menu bar application for **Windows and macOS** around `ssh -N -J … -L
 setup (Windows) / app bundle (macOS), OTA updates. Concept and acceptance criteria: `docs/konzept.md`. UI language: German.
 Code, comments and identifiers: English.
 
-Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.4** (the desktop toolkit of MatDesign,
+Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.5** (the desktop toolkit of MatDesign,
 copied into `src/ThixTunnel/MatDesktop/`: Fluent underneath, MatUi's tokens, light and dark, the "Apple-like" flat look), xUnit,
 the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The desktop app follows MatDesign's rules DESK, TRAY and SETUP
 (`docs/DESKTOP.md` in MatDesign; MatDesktop and its README are on MatDesign's branch `dev`).
@@ -33,6 +33,9 @@ the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The deskto
 - Real UI checks: the snapshots and `UiTests` first; then start the app (own `THIXTUNNEL_DATA_DIR`), take screenshots and look at them. macOS cannot be checked from the Windows machine – CI builds and tests it, the owner tries it on a Mac.
 - **MatDesktop is a COPY**: never edit `src/ThixTunnel/MatDesktop/` (`matdesktop.version` lists the SHA-256 of each file). Update it from
   MatDesign: `node tools/matdesktop-copy.js <path>/ThixTunnel/src/ThixTunnel` there. An icon the sprite lacks goes into MatDesign first.
+- **The menu of the program on macOS** (MatDesktop's `MatAppMenu`: `UseMatAppMenu()` in `Program.BuildAvaloniaApp`, `MatAppMenu.Install` in
+  `App.Initialize`): "Über ThixTunnel" opens the About page, "Einstellungen …" (⌘,) the settings, both in the main window; "ThixTunnel beenden"
+  (⌘Q) ends as "Beenden" of the menu bar does (`ShutdownRequested` → `ExitApplication`). No `.With(new MacOSPlatformOptions …)` after `UseMatAppMenu()`.
 - `scripts/build-icons.ps1` (`powershell -ExecutionPolicy Bypass -File …`) renders `src/ThixTunnel/Assets/thixtunnel.ico`, `logo-256.png`,
   the tray marks `tray-windows.png` (64 px, small design) and `tray-macos.png` (template image) and `branding/png/*` from the logo geometry;
   `scripts/package-macos.sh` builds `ThixTunnel.app` (Info.plist, icns, ad-hoc signature), the update zip and the dmg.
