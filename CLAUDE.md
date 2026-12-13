@@ -102,7 +102,7 @@ src/ThixTunnel  (Avalonia app on MatDesktop, the same program on Windows and mac
                      MatTrayIcons draw the state dot; MatNotification only for what the user did not cause)
   Dialogs/           ConfirmDialog (async), AskPassWindow (SSH_ASKPASS in MatDialogChrome: answer goes to stdout straight to ssh)
   TrayBehavior.cs    "Anwendung ins Tray minimieren" (AppSettings.MinimizeToTray): Title / Description (Windows / macOS words, the same in
-                     Einstellungen, the setup and ThixLauncher), ApplyTrayIcon (the tray icon only while on; at start and on
+                     Einstellungen, the setup and MatLauncher), ApplyTrayIcon (the tray icon only while on; at start and on
                      SettingsService.SettingsChanged – the TrayIcon object stays, notifications are MatNotification windows), ApplyDock
                      (macOS: the activation policy – regular while the window is shown, accessory when it hides; off: always in the Dock;
                      Program sets ShowInDock from the setting, the SSH_ASKPASS dialog stays in the Dock). Off: no tray icon, every start

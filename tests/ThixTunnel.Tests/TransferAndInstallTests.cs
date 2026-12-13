@@ -252,7 +252,7 @@ public sealed class TransferAndInstallTests : IDisposable
         Assert.Equal<(bool?, bool?, bool?)>((false, true, true), (current.DesktopShortcut, current.Autostart, current.AutomaticUpdates));
         Assert.True(current.MinimizeToTray);
 
-        // "--minimize-to-tray=no" (ThixLauncher's install dialog): no tray icon, closing ends ThixTunnel
+        // "--minimize-to-tray=no" (MatLauncher's install dialog): no tray icon, closing ends ThixTunnel
         InstallService.Install(setup, InstallerOptions.Parse(["--update", "--minimize-to-tray=no"]).Choices, _ => { });
         Assert.False(SettingsService.Get().MinimizeToTray);
         Assert.False(InstallerOptions.Current().MinimizeToTray);
