@@ -274,10 +274,10 @@ public partial class App : Application
     /// nothing installed).
     /// Windows: the published ThixTunnel.exe is its own setup (InstallService):
     ///  - "--uninstall" (from "Installierte Apps"): the uninstall assistant, or silently with "--quiet".
-    ///  - "--quiet [options]" (ThixLauncher, ThixInstall, an administrator): installs without a window; "--start" starts it in the tray.
+    ///  - "--quiet [options]" (MatLauncher, ThixInstall, an administrator): installs without a window; "--start" starts it in the tray.
     ///  - "--update [options]" (downloaded by the update check): installs itself silently and starts the installed ThixTunnel in the tray.
     ///  - started anywhere else than the program folder (e.g. from Downloads): the setup assistant.
-    /// Both systems: "--configure [options]" applies the options to the installed ThixTunnel and ends (macOS: ThixLauncher calls
+    /// Both systems: "--configure [options]" applies the options to the installed ThixTunnel and ends (macOS: MatLauncher calls
     /// it after it copied the bundle). A development build (not single-file) runs as the application otherwise.
     /// </summary>
     private bool RunSetupIfRequested(string[] args)

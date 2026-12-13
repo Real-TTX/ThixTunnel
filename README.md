@@ -86,7 +86,7 @@ Jeder Build wird in GitHub Actions für Windows und macOS gebaut, getestet und v
 
 **Windows:** `ThixTunnelSetup.exe` ist das Programm selbst: aus dem Download gestartet, zeigt es den Setup-Assistenten und installiert sich nach `%LocalAppData%\Programs\ThixTunnel`. Ist ThixTunnel schon installiert, wird daraus ein Update (Autostart und Verknüpfungen bleiben, wie sie sind). Mit `--update` läuft es still als Update, mit `--uninstall` als Deinstallation (so steht es unter „Installierte Apps“). Benutzerdaten liegen getrennt unter `%AppData%\ThixTunnel`.
 
-**Ohne Fenster** (ThixLauncher, ThixInstall, Administratoren) – die Optionen des Setups als Argumente (MatDesign SETUP-05/08;
+**Ohne Fenster** (MatLauncher, ThixInstall, Administratoren) – die Optionen des Setups als Argumente (MatDesign SETUP-05/08;
 was angeboten wird, steht in `src/ThixTunnel.Core/installer.json` und im Update-Manifest unter `installer`):
 
 ```
