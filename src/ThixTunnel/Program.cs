@@ -13,6 +13,9 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // "Jetzt neu starten" of the setting Sprache: the new process waits until the old one has ended (its single-instance claim is free).
+        args = MatDesktop.MatRestart.WaitForPrevious(args);
+
         // The snapshots draw the windows headless, in a fresh data folder of their own (before anything reads the data
         // folder): no screen, no tray, no single-instance check, no ssh.
         if (args.Contains(Snapshot.Argument))

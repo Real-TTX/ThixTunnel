@@ -35,6 +35,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
     private readonly MatSettingRow _trayRow;
     private readonly ToggleSwitch _notify;
     private readonly ComboBox _appearance;
+    private readonly MatLanguageRow _language = new() { ShowLine = false };
     private readonly ToggleSwitch _checkUpdates;
     private readonly ToggleSwitch _installAutomatically;
     private readonly ToggleSwitch _replaceOnImport;
@@ -63,6 +64,9 @@ public sealed class SettingsPage : UserControl, IRefreshable
         _appearance = new ComboBox { MinWidth = 170, ItemsSource = new[] { "Wie das System", "Hell", "Dunkel" } };
         Avalonia.Automation.AutomationProperties.SetName(_appearance, "Erscheinungsbild");
         _appearance.SelectionChanged += (_, _) => SaveSwitches();
+        // "Sprache" (DESK-08): kept at once, in force after a restart (the row offers "Jetzt neu starten")
+        _language.LanguageChanged += (_, language) => SaveLanguage(language);
+        _language.RestartRequested += (_, _) => App.Instance.Restart();
         _checkUpdates = Ui.Switch("Automatisch nach Updates suchen", false, _ => SaveSwitches());
         _installAutomatically = Ui.Switch("Updates automatisch installieren", false, _ => SaveSwitches());
         _replaceOnImport = Ui.Switch("Vorhandene ersetzen", false);
@@ -113,6 +117,9 @@ public sealed class SettingsPage : UserControl, IRefreshable
 
     public ComboBox AppearanceChoice => _appearance;
 
+    /// <summary>"Sprache" (Allgemein, right under "Erscheinungsbild").</summary>
+    public MatLanguageRow LanguageRow => _language;
+
     public TextBox SshPathBox => _sshPath;
 
     public MatFormField SshPathField => _sshPathField;
@@ -132,10 +139,11 @@ public sealed class SettingsPage : UserControl, IRefreshable
         _tray.IsChecked = settings.MinimizeToTray;
         _notify.IsChecked = settings.NotifyOnErrors;
         _appearance.SelectedIndex = (int)settings.Appearance;
+        _language.Show(settings.Language);
         _checkUpdates.IsChecked = settings.CheckForUpdates;
         _installAutomatically.IsChecked = settings.InstallUpdatesAutomatically;
         _sshPath.Text = settings.SshExecutablePath;
-        foreach (var control in new Control[] { _autostart, _tray, _notify, _appearance, _checkUpdates, _sshPath })
+        foreach (var control in new Control[] { _autostart, _tray, _notify, _appearance, _language, _checkUpdates, _sshPath })
         {
             control.IsEnabled = !locked;
         }
@@ -171,7 +179,8 @@ public sealed class SettingsPage : UserControl, IRefreshable
 
         rows.Children.Add(_trayRow);
         rows.Children.Add(Ui.Row("Bei Verbindungsfehlern benachrichtigen", "Ein kurzer Hinweis am Bildschirmrand, wenn ein Tunnel nicht verbinden kann.", _notify));
-        rows.Children.Add(Ui.Row("Erscheinungsbild", "Hell, dunkel oder wie das System – es wechselt mit ihm.", _appearance, last: true));
+        rows.Children.Add(Ui.Row("Erscheinungsbild", "Hell, dunkel oder wie das System – es wechselt mit ihm.", _appearance));
+        rows.Children.Add(_language);
         var hint = new InfoBar { Margin = new Thickness(0, 14, 0, 0) };
         hint.Show("Automatisches Verbinden legst du je Verbindung fest (Verbindungen › Bearbeiten › Automatisierung). Mit „Anwendung ins Tray minimieren“ schließt sich das Fenster nur: die Tunnel laufen weiter, „Beenden“ im Menü des Symbols trennt alle. Ohne die Option beendet Schließen ThixTunnel und trennt alle Tunnel.", InfoSeverity.Info);
         return new StackPanel { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left, Children = { rows, hint } };
@@ -306,6 +315,18 @@ public sealed class SettingsPage : UserControl, IRefreshable
         settings.Appearance = (AppearanceChoice)Math.Max(0, _appearance.SelectedIndex);
         settings.CheckForUpdates = _checkUpdates.IsChecked == true;
         settings.InstallUpdatesAutomatically = _installAutomatically.IsChecked == true;
+        Save(settings);
+    }
+
+    private void SaveLanguage(string? language)
+    {
+        if (_isLoading)
+        {
+            return;
+        }
+
+        var settings = SettingsService.Get();
+        settings.Language = language;
         Save(settings);
     }
 

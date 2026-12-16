@@ -53,8 +53,8 @@ public partial class App : Application
     {
         AvaloniaXamlLoader.Load(this);
 
-        // ThixTunnel speaks German, the texts of MatDesktop (title bar, menu, tray, setup) too.
-        MatText.Language = "de";
+        // German or English (the system, or the setting Sprache): MatDesktop's texts, the windows and the core library follow this one choice.
+        ApplyLanguage(LanguageForTests ?? SettingsService.Get().Language);
         // the icon of every window (MatWindow.DefaultIcon): the main window, the dialogs, the setup
         MatTheme.Install(this, new MatThemeOptions(Accent) { Icon = Ui.AppIcon });
         // macOS: the menu of the program – "Über ThixTunnel" opens the About page, "Einstellungen …" (⌘,) the settings, both in the main window
@@ -244,6 +244,21 @@ public partial class App : Application
             Open = () => ShowMainWindow(),
             OpenLogFolder = () => Ui.OpenFolder(AppPaths.LogDirectory),
         };
+    }
+
+    /// <summary>The language the tests run in, whatever the system and the settings say (set before the test app starts; else an English runner of CI starts the app in English).</summary>
+    internal static string? LanguageForTests { get; set; }
+
+    /// <summary>Sets the language of the process (null = the system); at the start, and in the tests and the snapshots.</summary>
+    public static string ApplyLanguage(string? setting) => MatLanguage.Apply(setting);
+
+    /// <summary>"Jetzt neu starten" of the setting Sprache: a new process waits for this one, which ends as "Beenden" does.</summary>
+    public void Restart()
+    {
+        if (MatRestart.Start())
+        {
+            ExitApplication();
+        }
     }
 
     /// <summary>"Beenden": disconnects every tunnel and ends the application.</summary>

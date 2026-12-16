@@ -57,6 +57,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- German and English (MatDesign docs/LANGUAGES.md): T("Speichern", "Save"), F(...) in every file -->
+    <Using Include="MatDesktop.MatLanguage" Static="true" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ThixTunnel.Core\ThixTunnel.Core.csproj" />
   </ItemGroup>
 

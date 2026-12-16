@@ -37,6 +37,9 @@ public sealed class AppSettings
     /// <summary>Light, dark or like the system.</summary>
     public AppearanceChoice Appearance { get; set; } = AppearanceChoice.System;
 
+    /// <summary>The setting "Sprache" (DESK-08): "de", "en" or null for the language of the system; it takes effect at the next start.</summary>
+    public string? Language { get; set; }
+
     /// <summary>The normal size of the main window (remembered, DESK-03; also while it is maximised: the size it goes back to).</summary>
     public double WindowWidth { get; set; } = 1100;
 
