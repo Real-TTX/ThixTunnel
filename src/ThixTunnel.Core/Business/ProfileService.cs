@@ -65,7 +65,7 @@ public static class ProfileService
         {
             if (data.Profiles.Any(other => other.Id != profile.Id && string.Equals(other.Name, profile.Name, StringComparison.CurrentCultureIgnoreCase)))
             {
-                throw new BusinessException("Ein Profil mit diesem Namen existiert bereits.", nameof(SshProfile.Name));
+                throw new BusinessException(T("Ein Profil mit diesem Namen existiert bereits.", "A profile with this name already exists."), nameof(SshProfile.Name));
             }
 
             var index = data.Profiles.FindIndex(existing => existing.Id == profile.Id);
@@ -90,7 +90,7 @@ public static class ProfileService
         var routeNames = GetRouteNamesUsing(id);
         if (routeNames.Count > 0)
         {
-            throw new BusinessException($"Das Profil wird noch verwendet von: {string.Join(", ", routeNames)}.");
+            throw new BusinessException(F("Das Profil wird noch verwendet von: {0}.", "The profile is still used by: {0}.", string.Join(", ", routeNames)));
         }
 
         DataStore.Update(data => data.Profiles.RemoveAll(profile => profile.Id == id));
@@ -102,8 +102,8 @@ public static class ProfileService
         var profile = input.Clone();
         profile.Name = InputRules.RequireText(profile.Name, nameof(SshProfile.Name), "Name");
         profile.HostName = InputRules.RequireToken(profile.HostName, nameof(SshProfile.HostName), "Server");
-        profile.UserName = InputRules.RequireToken(profile.UserName, nameof(SshProfile.UserName), "Benutzer");
-        profile.Port = InputRules.RequirePort(profile.Port, nameof(SshProfile.Port), "SSH-Port");
+        profile.UserName = InputRules.RequireToken(profile.UserName, nameof(SshProfile.UserName), T("Benutzer", "User"));
+        profile.Port = InputRules.RequirePort(profile.Port, nameof(SshProfile.Port), T("SSH-Port", "SSH port"));
         profile.Description = (profile.Description ?? "").Trim();
 
         if (profile.AuthenticationMethod != SshAuthenticationMethod.Password)
@@ -117,10 +117,10 @@ public static class ProfileService
             return profile;
         }
 
-        profile.KeyFilePath = InputRules.RequireText(profile.KeyFilePath, nameof(SshProfile.KeyFilePath), "Schlüsseldatei", 400);
+        profile.KeyFilePath = InputRules.RequireText(profile.KeyFilePath, nameof(SshProfile.KeyFilePath), T("Schlüsseldatei", "Key file"), 400);
         if (requireKeyFile && !File.Exists(profile.KeyFilePath))
         {
-            throw new BusinessException("Die Schlüsseldatei wurde nicht gefunden.", nameof(SshProfile.KeyFilePath));
+            throw new BusinessException(T("Die Schlüsseldatei wurde nicht gefunden.", "The key file was not found."), nameof(SshProfile.KeyFilePath));
         }
 
         return profile;

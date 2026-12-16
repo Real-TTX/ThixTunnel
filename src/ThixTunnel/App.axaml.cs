@@ -166,7 +166,8 @@ public partial class App : Application
             _trayIcon?.SetUpdateAvailable(result.IsUpdateAvailable);
             if (result is { IsUpdateAvailable: true, Manifest: { } manifest } && !SettingsService.Get().InstallUpdatesAutomatically)
             {
-                _trayIcon?.ShowNotification("Update verfügbar", $"ThixTunnel {manifest.Version} kann installiert werden (Einstellungen › Updates).");
+                _trayIcon?.ShowNotification(T("Update verfügbar", "Update available"),
+                    F("ThixTunnel {0} kann installiert werden (Einstellungen › Updates).", "ThixTunnel {0} can be installed (Settings › Updates).", manifest.Version));
             }
         };
         UpdateCoordinator.Start();
@@ -222,22 +223,23 @@ public partial class App : Application
         var failed = routes.Where(route => TunnelManager.GetStatus(route.Id).State == TunnelState.Failed).Select(route => route.Name).ToList();
         var since = statuses.Where(status => status.State == TunnelState.Connected).Select(status => status.Since).DefaultIfEmpty().Min();
         var sentence = active.Count == 0
-            ? routes.Count == 0 ? "Noch keine Verbindung eingerichtet." : "Kein Tunnel ist verbunden."
-            : since == default ? "Die Tunnel bauen sich auf." : $"Verbunden seit {since.ToLocalTime():HH:mm} Uhr.";
+            ? routes.Count == 0 ? T("Noch keine Verbindung eingerichtet.", "No connection set up yet.") : T("Kein Tunnel ist verbunden.", "No tunnel is connected.")
+            : since == default ? T("Die Tunnel bauen sich auf.", "The tunnels are connecting.")
+            : F("Verbunden seit {0:HH:mm} Uhr.", "Connected since {0:t}.", since.ToLocalTime());
         var configuredSsh = SettingsService.Get().SshExecutablePath;
         List<MatFact> facts =
         [
-            new("Verbindungen", $"{routes.Count} eingerichtet, {active.Count} aktiv"),
-            new("Aktiv", active.Count == 0 ? "–" : string.Join(", ", active)),
+            new(T("Verbindungen", "Connections"), F("{0} eingerichtet, {1} aktiv", "{0} set up, {1} active", routes.Count, active.Count)),
+            new(T("Aktiv", "Active"), active.Count == 0 ? "–" : string.Join(", ", active)),
         ];
         if (failed.Count > 0)
         {
-            facts.Add(new("Mit Fehler", string.Join(", ", failed)));
+            facts.Add(new(T("Mit Fehler", "With errors"), string.Join(", ", failed)));
         }
 
-        facts.Add(new("Automatik", TunnelManager.AutomationPaused ? "pausiert" : "an"));
-        facts.Add(new("ssh", configuredSsh.Length > 0 ? configuredSsh : Ui.SystemSshPath ?? "nicht gefunden", IsMono: true));
-        facts.Add(new("Datenordner", AppPaths.DataDirectory, IsMono: true));
+        facts.Add(new(T("Automatik", "Automation"), TunnelManager.AutomationPaused ? T("pausiert", "paused") : T("an", "on")));
+        facts.Add(new("ssh", configuredSsh.Length > 0 ? configuredSsh : Ui.SystemSshPath ?? T("nicht gefunden", "not found"), IsMono: true));
+        facts.Add(new(T("Datenordner", "Data folder"), AppPaths.DataDirectory, IsMono: true));
         return new MatInfo(AppInfo.ProductName, AppInfo.Version, AppInfo.Channel, TunnelStates.Overall(), sentence, facts)
         {
             Logo = Ui.Logo,
@@ -445,6 +447,7 @@ public partial class App : Application
             return;
         }
 
-        _trayIcon?.ShowNotification("Unerwarteter Fehler", $"{e.Exception.Message} – Details im Protokoll ({AppPaths.LogDirectory}).", isWarning: true);
+        _trayIcon?.ShowNotification(T("Unerwarteter Fehler", "Unexpected error"),
+            F("{0} – Details im Protokoll ({1}).", "{0} – details in the log ({1}).", e.Exception.Message, AppPaths.LogDirectory), isWarning: true);
     }
 }

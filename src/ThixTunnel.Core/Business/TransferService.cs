@@ -34,8 +34,9 @@ public sealed record ImportResult(
     IReadOnlyList<string> Problems)
 {
     public string Summary =>
-        $"Profile: {ProfilesAdded} neu, {ProfilesReplaced} ersetzt, {ProfilesSkipped} übersprungen · " +
-        $"Verbindungen: {RoutesAdded} neu, {RoutesReplaced} ersetzt, {RoutesSkipped} übersprungen";
+        F("Profile: {0} neu, {1} ersetzt, {2} übersprungen · Verbindungen: {3} neu, {4} ersetzt, {5} übersprungen",
+          "Profiles: {0} new, {1} replaced, {2} skipped · Connections: {3} new, {4} replaced, {5} skipped",
+          ProfilesAdded, ProfilesReplaced, ProfilesSkipped, RoutesAdded, RoutesReplaced, RoutesSkipped);
 }
 
 /// <summary>
@@ -49,7 +50,8 @@ public sealed record ImportResult(
 /// </summary>
 public static class TransferService
 {
-    public const string FileFilter = "ThixTunnel-Export (*.thixtunnel.json)|*.thixtunnel.json|JSON-Dateien (*.json)|*.json|Alle Dateien (*.*)|*.*";
+    public static string FileFilter => T("ThixTunnel-Export (*.thixtunnel.json)|*.thixtunnel.json|JSON-Dateien (*.json)|*.json|Alle Dateien (*.*)|*.*",
+        "ThixTunnel export (*.thixtunnel.json)|*.thixtunnel.json|JSON files (*.json)|*.json|All files (*.*)|*.*");
     public const string DefaultFileName = "ThixTunnel-Verbindungen.thixtunnel.json";
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
@@ -92,12 +94,12 @@ public static class TransferService
 
         if (file is null || file.Format != TransferFile.FormatName)
         {
-            throw new BusinessException("Die Datei ist keine ThixTunnel-Exportdatei.");
+            throw new BusinessException(T("Die Datei ist keine ThixTunnel-Exportdatei.", "The file is not a ThixTunnel export file."));
         }
 
         if (file.FormatVersion > 1)
         {
-            throw new BusinessException("Die Exportdatei stammt aus einer neueren ThixTunnel-Version. Bitte ThixTunnel aktualisieren.");
+            throw new BusinessException(T("Die Exportdatei stammt aus einer neueren ThixTunnel-Version. Bitte ThixTunnel aktualisieren.", "The export file comes from a newer ThixTunnel version. Please update ThixTunnel."));
         }
 
         return file;
@@ -131,7 +133,7 @@ public static class TransferService
             }
             catch (BusinessException exception)
             {
-                problems.Add($"Profil „{imported.Name}“: {exception.Message}");
+                problems.Add(F("Profil „{0}“: {1}", "Profile “{0}”: {1}", imported.Name, exception.Message));
                 profilesSkipped++;
                 continue;
             }
@@ -152,14 +154,15 @@ public static class TransferService
 
             if (data.Profiles.Any(other => other.Id != profile.Id && SameName(other.Name, profile.Name)))
             {
-                problems.Add($"Profil „{profile.Name}“: ein anderes Profil trägt bereits diesen Namen.");
+                problems.Add(F("Profil „{0}“: ein anderes Profil trägt bereits diesen Namen.", "Profile “{0}”: another profile already has this name.", profile.Name));
                 profilesSkipped++;
                 continue;
             }
 
             if (profile.AuthenticationMethod == SshAuthenticationMethod.KeyFile && !File.Exists(profile.KeyFilePath))
             {
-                problems.Add($"Profil „{profile.Name}“: Schlüsseldatei {profile.KeyFilePath} fehlt auf diesem PC – bitte im Profil anpassen.");
+                problems.Add(F("Profil „{0}“: Schlüsseldatei {1} fehlt auf diesem PC – bitte im Profil anpassen.", "Profile “{0}”: key file {1} is missing on this computer – please change it in the profile.",
+                    profile.Name, profile.KeyFilePath));
             }
 
             Upsert(data.Profiles, profile, candidate => candidate.Id);
@@ -179,7 +182,7 @@ public static class TransferService
             var hops = imported.HopProfileIds.Select(id => profileIds.TryGetValue(id, out var mapped) ? mapped : (Guid?)null).ToList();
             if (hops.Any(id => id is null))
             {
-                problems.Add($"Verbindung „{imported.Name}“: ein SSH-Profil fehlt in der Datei.");
+                problems.Add(F("Verbindung „{0}“: ein SSH-Profil fehlt in der Datei.", "Connection “{0}”: an SSH profile is missing in the file.", imported.Name));
                 routesSkipped++;
                 continue;
             }
@@ -191,7 +194,7 @@ public static class TransferService
             }
             catch (BusinessException exception)
             {
-                problems.Add($"Verbindung „{imported.Name}“: {exception.Message}");
+                problems.Add(F("Verbindung „{0}“: {1}", "Connection “{0}”: {1}", imported.Name, exception.Message));
                 routesSkipped++;
                 continue;
             }
@@ -215,8 +218,8 @@ public static class TransferService
             if (portOwner is not null || data.Routes.Any(other => other.Id != route.Id && SameName(other.Name, route.Name)))
             {
                 problems.Add(portOwner is not null
-                    ? $"Verbindung „{route.Name}“: lokaler Port {route.LocalPort} wird bereits von „{portOwner.Name}“ verwendet."
-                    : $"Verbindung „{route.Name}“: eine andere Verbindung trägt bereits diesen Namen.");
+                    ? F("Verbindung „{0}“: lokaler Port {1} wird bereits von „{2}“ verwendet.", "Connection “{0}”: local port {1} is already used by “{2}”.", route.Name, route.LocalPort, portOwner.Name)
+                    : F("Verbindung „{0}“: eine andere Verbindung trägt bereits diesen Namen.", "Connection “{0}”: another connection already has this name.", route.Name));
                 routesSkipped++;
                 continue;
             }

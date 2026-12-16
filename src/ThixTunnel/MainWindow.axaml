@@ -21,11 +21,11 @@
       <mat:MatTitleBar.Center>
         <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Center">
           <Button x:Name="StateButton" Theme="{StaticResource MatButton.Ghost}" Click="OnStateClick" VerticalAlignment="Center"
-                  ToolTip.Tip="Zu den Verbindungen">
+                  ToolTip.Tip="{mat:T Zu den Verbindungen, To the connections}">
             <mat:MatStateDot x:Name="StateDot" />
           </Button>
           <Button x:Name="PauseButton" Click="OnPauseClick" VerticalAlignment="Center">
-            <controls:IconLabel x:Name="PauseLabel" Icon="pause" Text="Automatik pausieren" />
+            <controls:IconLabel x:Name="PauseLabel" Icon="pause" Text="{mat:T Automatik pausieren, Pause automation}" />
           </Button>
         </StackPanel>
       </mat:MatTitleBar.Center>

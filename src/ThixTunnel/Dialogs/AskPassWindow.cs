@@ -19,9 +19,9 @@ public sealed class AskPassWindow : MatWindow
 
     public AskPassWindow(string routeName, string prompt)
     {
-        Avalonia.Automation.AutomationProperties.SetName(_secret, "Passwort");
+        Avalonia.Automation.AutomationProperties.SetName(_secret, T("Passwort", "Password"));
         var isConfirmation = AskPassProtocol.IsConfirmation(prompt);
-        Title = isConfirmation ? "ThixTunnel – Hostschlüssel bestätigen" : "ThixTunnel – Anmeldung";
+        Title = isConfirmation ? T("ThixTunnel – Hostschlüssel bestätigen", "ThixTunnel – Confirm host key") : T("ThixTunnel – Anmeldung", "ThixTunnel – Authentication");
         Width = isConfirmation ? 620 : 460;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -30,7 +30,7 @@ public sealed class AskPassWindow : MatWindow
         this.Use(BackgroundProperty, "Mat.Surface");
 
         var body = new StackPanel { Margin = new Thickness(28, 20, 28, 22) };
-        body.Children.Add(Ui.Text($"Verbindung „{routeName}“", "MatText.Muted"));
+        body.Children.Add(Ui.Text(F("Verbindung „{0}“", "Connection “{0}”", routeName), "MatText.Muted"));
         var promptText = new SelectableTextBlock { Text = prompt.Trim(), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 14) };
         if (isConfirmation)
         {
@@ -44,21 +44,22 @@ public sealed class AskPassWindow : MatWindow
         if (isConfirmation)
         {
             var warning = new InfoBar { Margin = new Thickness(0) };
-            warning.Show("Nur bestätigen, wenn der Fingerabdruck mit dem des Servers übereinstimmt. Der Schlüssel wird danach in known_hosts gespeichert.", InfoSeverity.Warning);
+            warning.Show(T("Nur bestätigen, wenn der Fingerabdruck mit dem des Servers übereinstimmt. Der Schlüssel wird danach in known_hosts gespeichert.",
+                "Only confirm if the fingerprint matches the server’s. The key is then saved in known_hosts."), InfoSeverity.Warning);
             body.Children.Add(warning);
-            confirm = Ui.Button("shield", "Vertrauen und verbinden", "MatButton.Primary", () => Finish("yes"));
+            confirm = Ui.Button("shield", T("Vertrauen und verbinden", "Trust and connect"), "MatButton.Primary", () => Finish("yes"));
         }
         else
         {
             body.Children.Add(_secret);
-            confirm = Ui.Button("login", "Anmelden", "MatButton.Primary", () => Finish(_secret.Text ?? ""));
+            confirm = Ui.Button("login", T("Anmelden", "Sign in"), "MatButton.Primary", () => Finish(_secret.Text ?? ""));
             confirm.IsDefault = true;
             Opened += (_, _) => _secret.Focus();
         }
 
-        var cancel = Ui.Button("x", "Abbrechen", click: Close);
+        var cancel = Ui.Button("x", T("Abbrechen", "Cancel"), click: Close);
         cancel.IsCancel = true;
-        var header = MatDialogChrome.Header(Ui.Logo, "ThixTunnel", isConfirmation ? "Unbekannter Hostschlüssel" : "Anmeldung");
+        var header = MatDialogChrome.Header(Ui.Logo, "ThixTunnel", isConfirmation ? T("Unbekannter Hostschlüssel", "Unknown host key") : T("Anmeldung", "Authentication"));
         Content = MatDialogChrome.Compose(header, body, MatDialogChrome.Footer(null, confirm, cancel));
     }
 

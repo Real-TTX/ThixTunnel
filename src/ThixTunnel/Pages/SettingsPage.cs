@@ -18,14 +18,14 @@ namespace ThixTunnel.Pages;
 /// </summary>
 public sealed class SettingsPage : UserControl, IRefreshable
 {
-    public const string GeneralTab = "Allgemein";
-    public const string RoutesTab = "Verbindungen";
-    public const string ProfilesTab = "SSH-Profile";
-    public const string TransferTab = "Import / Export";
-    public const string UpdatesTab = "Updates";
-    public const string AdvancedTab = "Erweitert";
+    public static string GeneralTab => T("Allgemein", "General");
+    public static string RoutesTab => T("Verbindungen", "Connections");
+    public static string ProfilesTab => T("SSH-Profile", "SSH profiles");
+    public static string TransferTab => T("Import / Export", "Import / Export");
+    public static string UpdatesTab => T("Updates", "Updates");
+    public static string AdvancedTab => T("Erweitert", "Advanced");
 
-    private static readonly FilePickerFileType TransferFileType = new("ThixTunnel-Export") { Patterns = ["*.thixtunnel.json", "*.json"] };
+    private static FilePickerFileType TransferFileType => new(T("ThixTunnel-Export", "ThixTunnel export")) { Patterns = ["*.thixtunnel.json", "*.json"] };
 
     private readonly MainWindow _window;
     private readonly TabControl _tabs = new() { Margin = new Thickness(0, 12, 0, 0) };
@@ -56,29 +56,29 @@ public sealed class SettingsPage : UserControl, IRefreshable
         Profiles = new ProfileListPage(window);
         var locked = AccessPolicy.IsConfigurationLocked;
 
-        _autostart = Ui.Switch("Bei der Anmeldung starten", false, _ => SaveSwitches());
+        _autostart = Ui.Switch(T("Bei der Anmeldung starten", "Start at sign-in"), false, _ => SaveSwitches());
         _tray = Ui.Switch(TrayBehavior.Title, false, _ => SaveSwitches());
         // "Anwendung ins Tray minimieren" (TrayBehavior: its description says what it does on this system)
         _trayRow = Ui.Row(TrayBehavior.Title, TrayBehavior.Description, _tray);
-        _notify = Ui.Switch("Bei Verbindungsfehlern benachrichtigen", false, _ => SaveSwitches());
-        _appearance = new ComboBox { MinWidth = 170, ItemsSource = new[] { "Wie das System", "Hell", "Dunkel" } };
-        Avalonia.Automation.AutomationProperties.SetName(_appearance, "Erscheinungsbild");
+        _notify = Ui.Switch(T("Bei Verbindungsfehlern benachrichtigen", "Notify on connection errors"), false, _ => SaveSwitches());
+        _appearance = new ComboBox { MinWidth = 170, ItemsSource = new[] { T("Wie das System", "Like the system"), T("Hell", "Light"), T("Dunkel", "Dark") } };
+        Avalonia.Automation.AutomationProperties.SetName(_appearance, T("Erscheinungsbild", "Appearance"));
         _appearance.SelectionChanged += (_, _) => SaveSwitches();
         // "Sprache" (DESK-08): kept at once, in force after a restart (the row offers "Jetzt neu starten")
         _language.LanguageChanged += (_, language) => SaveLanguage(language);
         _language.RestartRequested += (_, _) => App.Instance.Restart();
-        _checkUpdates = Ui.Switch("Automatisch nach Updates suchen", false, _ => SaveSwitches());
-        _installAutomatically = Ui.Switch("Updates automatisch installieren", false, _ => SaveSwitches());
-        _replaceOnImport = Ui.Switch("Vorhandene ersetzen", false);
-        _checkButton = Ui.Button("refresh", "Jetzt prüfen", click: CheckForUpdates);
-        _installButton = Ui.Button("download", "Update installieren", "MatButton.Primary", InstallUpdate);
-        _sshPathField = Ui.Field("ssh-Programm (optional)", SshPathInput(), nameof(AppSettings.SshExecutablePath));
+        _checkUpdates = Ui.Switch(T("Automatisch nach Updates suchen", "Check for updates automatically"), false, _ => SaveSwitches());
+        _installAutomatically = Ui.Switch(T("Updates automatisch installieren", "Install updates automatically"), false, _ => SaveSwitches());
+        _replaceOnImport = Ui.Switch(T("Vorhandene ersetzen", "Replace existing"), false);
+        _checkButton = Ui.Button("refresh", T("Jetzt prüfen", "Check now"), click: CheckForUpdates);
+        _installButton = Ui.Button("download", T("Update installieren", "Install update"), "MatButton.Primary", InstallUpdate);
+        _sshPathField = Ui.Field(T("ssh-Programm (optional)", "ssh program (optional)"), SshPathInput(), nameof(AppSettings.SshExecutablePath));
 
         var page = new StackPanel();
-        page.Children.Add(new TextBlock { Text = "Einstellungen" }.Themed("MatText.PageTitle"));
+        page.Children.Add(new TextBlock { Text = T("Einstellungen", "Settings") }.Themed("MatText.PageTitle"));
         if (locked)
         {
-            page.Children.Add(Ui.Text("Von deiner Organisation festgelegt: die Konfiguration ist gesperrt, was eine Richtlinie bestimmt, ist hier ausgeschaltet.", "MatText.Muted"));
+            page.Children.Add(Ui.Text(T("Von deiner Organisation festgelegt: die Konfiguration ist gesperrt, was eine Richtlinie bestimmt, ist hier ausgeschaltet.", "Set by your organization: the configuration is locked, and what a policy decides is turned off here."), "MatText.Muted"));
         }
 
         page.Children.Add(_pageMessage);
@@ -173,31 +173,31 @@ public sealed class SettingsPage : UserControl, IRefreshable
         var rows = new StackPanel();
         if (AutostartService.IsSupported)
         {
-            rows.Children.Add(Ui.Row("Bei der Anmeldung starten",
-                "ThixTunnel startet unsichtbar im Infobereich / in der Menüleiste; Verbindungen mit Auto-Verbindung werden aufgebaut.", _autostart));
+            rows.Children.Add(Ui.Row(T("Bei der Anmeldung starten", "Start at sign-in"),
+                T("ThixTunnel startet unsichtbar im Infobereich / in der Menüleiste; Verbindungen mit Auto-Verbindung werden aufgebaut.", "ThixTunnel starts hidden in the notification area / menu bar; connections with auto-connect are established."), _autostart));
         }
 
         rows.Children.Add(_trayRow);
-        rows.Children.Add(Ui.Row("Bei Verbindungsfehlern benachrichtigen", "Ein kurzer Hinweis am Bildschirmrand, wenn ein Tunnel nicht verbinden kann.", _notify));
-        rows.Children.Add(Ui.Row("Erscheinungsbild", "Hell, dunkel oder wie das System – es wechselt mit ihm.", _appearance));
+        rows.Children.Add(Ui.Row(T("Bei Verbindungsfehlern benachrichtigen", "Notify on connection errors"), T("Ein kurzer Hinweis am Bildschirmrand, wenn ein Tunnel nicht verbinden kann.", "A short notice at the edge of the screen when a tunnel can’t connect."), _notify));
+        rows.Children.Add(Ui.Row(T("Erscheinungsbild", "Appearance"), T("Hell, dunkel oder wie das System – es wechselt mit ihm.", "Light, dark or like the system – it changes along with it."), _appearance));
         rows.Children.Add(_language);
         var hint = new InfoBar { Margin = new Thickness(0, 14, 0, 0) };
-        hint.Show("Automatisches Verbinden legst du je Verbindung fest (Verbindungen › Bearbeiten › Automatisierung). Mit „Anwendung ins Tray minimieren“ schließt sich das Fenster nur: die Tunnel laufen weiter, „Beenden“ im Menü des Symbols trennt alle. Ohne die Option beendet Schließen ThixTunnel und trennt alle Tunnel.", InfoSeverity.Info);
+        hint.Show(T("Automatisches Verbinden legst du je Verbindung fest (Verbindungen › Bearbeiten › Automatisierung). Mit „Anwendung ins Tray minimieren“ schließt sich das Fenster nur: die Tunnel laufen weiter, „Beenden“ im Menü des Symbols trennt alle. Ohne die Option beendet Schließen ThixTunnel und trennt alle Tunnel.", "You set automatic connecting per connection (Connections › Edit › Automation). With “Minimize to tray” closing only hides the window: the tunnels keep running, and “Quit” in the icon’s menu disconnects them all. Without the option, closing quits ThixTunnel and disconnects all tunnels."), InfoSeverity.Info);
         return new StackPanel { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left, Children = { rows, hint } };
     }
 
     private Control TransferContent(bool locked)
     {
         var export = new StackPanel();
-        export.Children.Add(Ui.Text("Exportieren", "MatText.SectionTitle"));
-        export.Children.Add(Spaced(Ui.Text("Speichert alle SSH-Profile und Verbindungen in einer Datei – für den Umzug auf einen anderen Rechner, zum Teilen oder als Sicherung. Passwörter werden nie gespeichert, Schlüsseldateien nur als Pfad.", "MatText.Muted")));
-        export.Children.Add(new ActionBar { Children = { Ui.Button("upload", "Exportieren …", "MatButton.Primary", Export) } });
+        export.Children.Add(Ui.Text(T("Exportieren", "Export"), "MatText.SectionTitle"));
+        export.Children.Add(Spaced(Ui.Text(T("Speichert alle SSH-Profile und Verbindungen in einer Datei – für den Umzug auf einen anderen Rechner, zum Teilen oder als Sicherung. Passwörter werden nie gespeichert, Schlüsseldateien nur als Pfad.", "Saves all SSH profiles and connections in one file – to move to another computer, to share or as a backup. Passwords are never saved, key files only as a path."), "MatText.Muted")));
+        export.Children.Add(new ActionBar { Children = { Ui.Button("upload", T("Exportieren …", "Export …"), "MatButton.Primary", Export) } });
 
         var import = new StackPanel();
-        import.Children.Add(Ui.Text("Importieren", "MatText.SectionTitle"));
-        import.Children.Add(Spaced(Ui.Text("Übernimmt SSH-Profile und Verbindungen aus einer Exportdatei. Vorhandene Einträge (gleiche ID oder gleicher Name) bleiben unverändert – außer du wählst „Vorhandene ersetzen“.", "MatText.Muted")));
-        import.Children.Add(Ui.Row("Vorhandene ersetzen", "Gleichnamige Profile und Verbindungen mit den Angaben aus der Datei überschreiben.", _replaceOnImport, last: true));
-        var importButton = Ui.Button("download", "Importieren …", click: Import);
+        import.Children.Add(Ui.Text(T("Importieren", "Import"), "MatText.SectionTitle"));
+        import.Children.Add(Spaced(Ui.Text(T("Übernimmt SSH-Profile und Verbindungen aus einer Exportdatei. Vorhandene Einträge (gleiche ID oder gleicher Name) bleiben unverändert – außer du wählst „Vorhandene ersetzen“.", "Takes SSH profiles and connections from an export file. Existing entries (same ID or same name) stay unchanged – unless you choose “Replace existing”."), "MatText.Muted")));
+        import.Children.Add(Ui.Row(T("Vorhandene ersetzen", "Replace existing"), T("Gleichnamige Profile und Verbindungen mit den Angaben aus der Datei überschreiben.", "Overwrite profiles and connections with the same name with the details from the file."), _replaceOnImport, last: true));
+        var importButton = Ui.Button("download", T("Importieren …", "Import …"), click: Import);
         importButton.IsEnabled = !locked;
         import.Children.Add(new ActionBar { Margin = new Thickness(0, 10, 0, 0), Children = { importButton } });
 
@@ -207,17 +207,17 @@ public sealed class SettingsPage : UserControl, IRefreshable
     private Control UpdatesContent()
     {
         var installed = new StackPanel();
-        installed.Children.Add(Ui.Text("Installierte Version", "MatText.SectionTitle"));
+        installed.Children.Add(Ui.Text(T("Installierte Version", "Installed version"), "MatText.SectionTitle"));
         installed.Children.Add(new SelectableTextBlock { Text = MatVersion.Format(AppInfo.Version, AppInfo.Channel), FontSize = MatTokens.Type.FsLg });
         var note = AppInfo.Channel switch
         {
-            "release" => $"Kanal Release · Build {AppInfo.BuildNumber}",
-            "nightly" => $"Kanal Nightly (Entwicklungsstand) · Build {AppInfo.BuildNumber}",
-            _ => MatVersion.LocalNote(AppInfo.Channel) ?? "Lokaler Build",
+            "release" => F("Kanal Release · Build {0}", "Release channel · build {0}", AppInfo.BuildNumber),
+            "nightly" => F("Kanal Nightly (Entwicklungsstand) · Build {0}", "Nightly channel (development) · build {0}", AppInfo.BuildNumber),
+            _ => MatVersion.LocalNote(AppInfo.Channel) ?? T("Lokaler Build", "Local build"),
         };
         if (AccessPolicy.AreUpdatesDisabled)
         {
-            note += " · Updates von deiner Organisation abgeschaltet.";
+            note += T(" · Updates von deiner Organisation abgeschaltet.", " · Updates turned off by your organization.");
         }
 
         var noteText = Ui.Text(note, "MatText.Muted");
@@ -225,14 +225,14 @@ public sealed class SettingsPage : UserControl, IRefreshable
         installed.Children.Add(noteText);
         installed.Children.Add(_updateStatus);
         installed.Children.Add(_download);
-        var releaseNotes = Ui.Button("external", "Versionshinweise auf GitHub", "MatButton.Link", () => Ui.OpenExternal(UpdateService.ReleasePageUrl(AppInfo.Channel)));
+        var releaseNotes = Ui.Button("external", T("Versionshinweise auf GitHub", "Release notes on GitHub"), "MatButton.Link", () => Ui.OpenExternal(UpdateService.ReleasePageUrl(AppInfo.Channel)));
         releaseNotes.IsVisible = !AppInfo.IsLocalBuild;
         installed.Children.Add(new ActionBar { Children = { _checkButton, _installButton, releaseNotes } });
 
         var options = new StackPanel();
-        options.Children.Add(Ui.Row("Automatisch nach Updates suchen", "Beim Start und alle 6 Stunden.", _checkUpdates));
-        options.Children.Add(Ui.Row("Updates automatisch installieren",
-            "Voll-automatisches Update: ThixTunnel installiert neue Versionen selbst und startet neu. Aktive Tunnel werden danach wieder verbunden.", _installAutomatically, last: true));
+        options.Children.Add(Ui.Row(T("Automatisch nach Updates suchen", "Check for updates automatically"), T("Beim Start und alle 6 Stunden.", "At start-up and every 6 hours."), _checkUpdates));
+        options.Children.Add(Ui.Row(T("Updates automatisch installieren", "Install updates automatically"),
+            T("Voll-automatisches Update: ThixTunnel installiert neue Versionen selbst und startet neu. Aktive Tunnel werden danach wieder verbunden.", "Fully automatic update: ThixTunnel installs new versions itself and restarts. Active tunnels are reconnected afterwards."), _installAutomatically, last: true));
 
         return new StackPanel { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left, Children = { Ui.Card(installed), options } };
     }
@@ -242,36 +242,39 @@ public sealed class SettingsPage : UserControl, IRefreshable
         var ssh = new StackPanel();
         var systemSsh = Ui.SystemSshPath;
         _sshPathField.Hint = OperatingSystem.IsWindows()
-            ? "Leer = Windows OpenSSH (" + (systemSsh ?? "nicht gefunden – optionales Windows-Feature „OpenSSH-Client“ installieren") + ")"
-            : "Leer = OpenSSH des Systems (" + (systemSsh ?? "nicht gefunden") + ")";
+            ? T("Leer = Windows OpenSSH (", "Empty = Windows OpenSSH (") + (systemSsh ?? T("nicht gefunden – optionales Windows-Feature „OpenSSH-Client“ installieren", "not found – install the optional Windows feature “OpenSSH Client”")) + ")"
+            : T("Leer = OpenSSH des Systems (", "Empty = the system’s OpenSSH (") + (systemSsh ?? T("nicht gefunden", "not found")) + ")";
         ssh.Children.Add(_sshPathField);
         ssh.Children.Add(new ActionBar
         {
             Children =
             {
-                Ui.Button("folder-open", "Datenordner öffnen", click: () => Ui.OpenFolder(AppPaths.DataDirectory)),
-                Ui.Button("file-text", "Protokolle öffnen", click: () => Ui.OpenFolder(AppPaths.LogDirectory)),
+                Ui.Button("folder-open", T("Datenordner öffnen", "Open data folder"), click: () => Ui.OpenFolder(AppPaths.DataDirectory)),
+                Ui.Button("file-text", T("Protokolle öffnen", "Open logs"), click: () => Ui.OpenFolder(AppPaths.LogDirectory)),
             },
         });
 
         var policies = new StackPanel();
-        policies.Children.Add(Ui.Text("Richtlinien", "MatText.SectionTitle"));
+        policies.Children.Add(Ui.Text(T("Richtlinien", "Policies"), "MatText.SectionTitle"));
         var policyHint = OperatingSystem.IsMacOS()
-            ? $"Administratoren setzen diese Werte (true) mit einem Konfigurationsprofil für die Domain {AccessPolicy.MacPolicyDomain}."
-            : @"Administratoren setzen diese Werte als DWORD = 1 unter HKLM\SOFTWARE\Policies\ThixTunnel.";
+            ? F("Administratoren setzen diese Werte (true) mit einem Konfigurationsprofil für die Domain {0}.", "Administrators set these values (true) with a configuration profile for the domain {0}.", AccessPolicy.MacPolicyDomain)
+            : T(@"Administratoren setzen diese Werte als DWORD = 1 unter HKLM\SOFTWARE\Policies\ThixTunnel.", @"Administrators set these values as DWORD = 1 under HKLM\SOFTWARE\Policies\ThixTunnel.");
         policies.Children.Add(Spaced(Ui.Text(policyHint, "MatText.Muted")));
         policies.Children.Add(new MatFacts
         {
             Facts =
             [
-                new MatFact("LockConfiguration", AccessPolicy.IsConfigurationLocked ? "an – Konfiguration gesperrt" : "aus"),
-                new MatFact("DenyNetworkBinding", AccessPolicy.IsNetworkBindingDenied ? "an – nur Loopback-Adressen" : "aus"),
-                new MatFact("DisableUpdates", AccessPolicy.AreUpdatesDisabled ? "an – keine Updates" : "aus"),
+                new MatFact("LockConfiguration", AccessPolicy.IsConfigurationLocked ? T("an – Konfiguration gesperrt", "on – configuration locked") : T("aus", "off")),
+                new MatFact("DenyNetworkBinding", AccessPolicy.IsNetworkBindingDenied ? T("an – nur Loopback-Adressen", "on – loopback addresses only") : T("aus", "off")),
+                new MatFact("DisableUpdates", AccessPolicy.AreUpdatesDisabled ? T("an – keine Updates", "on – no updates") : T("aus", "off")),
             ],
         });
 
         return new StackPanel { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left, Children = { Ui.Card(ssh), Ui.Card(policies) } };
     }
+
+    /// <summary>"1 profile" / "3 profiles" (for the English texts only).</summary>
+    private static string EnglishCount(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count} {noun}s";
 
     private static Control Spaced(Control control)
     {
@@ -282,8 +285,8 @@ public sealed class SettingsPage : UserControl, IRefreshable
     /// <summary>The path of ssh: a text box, Durchsuchen …, Übernehmen; Enter or leaving the box applies it too.</summary>
     private Control SshPathInput()
     {
-        var browse = Ui.Button("folder-open", "Durchsuchen …", click: BrowseSsh);
-        var apply = Ui.Button("check", "Übernehmen", click: SaveSshPath);
+        var browse = Ui.Button("folder-open", T("Durchsuchen …", "Browse …"), click: BrowseSsh);
+        var apply = Ui.Button("check", T("Übernehmen", "Apply"), click: SaveSshPath);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(8, 0, 0, 0), Children = { browse, apply } };
         var input = new DockPanel();
         DockPanel.SetDock(buttons, Dock.Right);
@@ -336,7 +339,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
         settings.SshExecutablePath = _sshPath.Text ?? "";
         if (Save(settings))
         {
-            _pageMessage.Show("ssh-Programm übernommen.", InfoSeverity.Success);
+            _pageMessage.Show(T("ssh-Programm übernommen.", "ssh program applied."), InfoSeverity.Success);
         }
     }
 
@@ -369,7 +372,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Log.Error("Saving the settings failed", exception);
-            _pageMessage.Show($"Speichern nicht möglich: {exception.Message}", InfoSeverity.Error);
+            _pageMessage.Show(F("Speichern nicht möglich: {0}", "Couldn’t save: {0}", exception.Message), InfoSeverity.Error);
             Refresh();
             return false;
         }
@@ -385,14 +388,14 @@ public sealed class SettingsPage : UserControl, IRefreshable
             return;
         }
 
-        var checkedAt = UpdateService.LastCheck is { } at ? $" (geprüft um {at.ToLocalTime():HH:mm})" : "";
+        var checkedAt = UpdateService.LastCheck is { } at ? F(" (geprüft um {0:HH:mm})", " (checked at {0:t})", at.ToLocalTime()) : "";
         _updateStatus.Show(result.Message + checkedAt, result.IsUpdateAvailable ? InfoSeverity.Warning : InfoSeverity.Success);
     }
 
     private async void CheckForUpdates()
     {
         _checkButton.IsEnabled = false;
-        _updateStatus.Show("Suche nach Updates …", InfoSeverity.Info);
+        _updateStatus.Show(T("Suche nach Updates …", "Checking for updates …"), InfoSeverity.Info);
         try
         {
             ShowUpdateResult(await UpdateCoordinator.CheckAsync());
@@ -416,14 +419,14 @@ public sealed class SettingsPage : UserControl, IRefreshable
 
         _installButton.IsEnabled = _checkButton.IsEnabled = false;
         _download.IsVisible = true;
-        _updateStatus.Show($"Lade Version {_availableUpdate.Version} …", InfoSeverity.Info);
+        _updateStatus.Show(F("Lade Version {0} …", "Downloading version {0} …", _availableUpdate.Version), InfoSeverity.Info);
         try
         {
             await UpdateCoordinator.InstallAsync(_availableUpdate, new Progress<double>(value => _download.Value = value), showWindow: true);
         }
         catch (Exception exception) when (exception is BusinessException or HttpRequestException or IOException)
         {
-            _updateStatus.Show($"Update fehlgeschlagen: {exception.Message}", InfoSeverity.Error);
+            _updateStatus.Show(F("Update fehlgeschlagen: {0}", "Update failed: {0}", exception.Message), InfoSeverity.Error);
             _installButton.IsEnabled = _checkButton.IsEnabled = true;
             _download.IsVisible = false;
         }
@@ -438,9 +441,9 @@ public sealed class SettingsPage : UserControl, IRefreshable
 
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "ssh-Programm wählen",
+            Title = T("ssh-Programm wählen", "Choose the ssh program"),
             FileTypeFilter = OperatingSystem.IsWindows()
-                ? [new FilePickerFileType("ssh.exe") { Patterns = ["ssh.exe"] }, new FilePickerFileType("Programme") { Patterns = ["*.exe"] }]
+                ? [new FilePickerFileType("ssh.exe") { Patterns = ["ssh.exe"] }, new FilePickerFileType(T("Programme", "Programs")) { Patterns = ["*.exe"] }]
                 : [FilePickerFileTypes.All],
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
@@ -459,7 +462,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
 
         var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "SSH-Profile und Verbindungen exportieren",
+            Title = T("SSH-Profile und Verbindungen exportieren", "Export SSH profiles and connections"),
             SuggestedFileName = TransferService.DefaultFileName,
             FileTypeChoices = [TransferFileType],
             DefaultExtension = "json",
@@ -472,7 +475,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
         try
         {
             var (profiles, routes) = TransferService.Export(path);
-            _transferResult.Show($"{profiles} Profile und {routes} Verbindungen exportiert nach {path}.", InfoSeverity.Success);
+            _transferResult.Show(IsGerman ? $"{profiles} Profile und {routes} Verbindungen exportiert nach {path}." : $"Exported {EnglishCount(profiles, "profile")} and {EnglishCount(routes, "connection")} to {path}.", InfoSeverity.Success);
         }
         catch (Exception exception) when (exception is BusinessException or IOException or UnauthorizedAccessException)
         {
@@ -489,7 +492,7 @@ public sealed class SettingsPage : UserControl, IRefreshable
 
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "SSH-Profile und Verbindungen importieren",
+            Title = T("SSH-Profile und Verbindungen importieren", "Import SSH profiles and connections"),
             FileTypeFilter = [TransferFileType],
         });
         if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path)
@@ -501,10 +504,11 @@ public sealed class SettingsPage : UserControl, IRefreshable
         {
             var file = TransferService.Read(path);
             var replace = _replaceOnImport.IsChecked == true;
-            var question = $"Die Datei enthält {file.Profiles.Count} Profile und {file.Routes.Count} Verbindungen " +
-                           $"(exportiert am {file.ExportedAt.LocalDateTime:dd.MM.yyyy HH:mm}). " +
-                           (replace ? "Vorhandene Einträge mit gleichem Namen werden ersetzt." : "Vorhandene Einträge mit gleichem Namen bleiben unverändert.");
-            if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Importieren?", question, "Importieren"))
+            var question = (IsGerman ? $"Die Datei enthält {file.Profiles.Count} Profile und {file.Routes.Count} Verbindungen " +
+                           $"(exportiert am {file.ExportedAt.LocalDateTime:dd.MM.yyyy HH:mm}). "
+                           : $"The file contains {EnglishCount(file.Profiles.Count, "profile")} and {EnglishCount(file.Routes.Count, "connection")} (exported {file.ExportedAt.LocalDateTime:g}). ") +
+                           (replace ? T("Vorhandene Einträge mit gleichem Namen werden ersetzt.", "Existing entries with the same name will be replaced.") : T("Vorhandene Einträge mit gleichem Namen bleiben unverändert.", "Existing entries with the same name stay unchanged."));
+            if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), T("Importieren?", "Import?"), question, T("Importieren", "Import")))
             {
                 return;
             }

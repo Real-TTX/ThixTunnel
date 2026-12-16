@@ -60,7 +60,7 @@ public sealed class HopChain : WrapPanel
             Children.Add(Arrow());
         }
 
-        Children.Add(Chip("Ziel", Target));
+        Children.Add(Chip(T("Ziel", "Target"), Target));
     }
 
     private static Border Chip(string number, string text)

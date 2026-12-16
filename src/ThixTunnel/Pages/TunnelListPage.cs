@@ -12,20 +12,20 @@ namespace ThixTunnel.Pages;
 /// </summary>
 public sealed class TunnelListPage : UserControl, IRefreshable, ISearchable
 {
-    public static readonly ListOption[] Filters =
+    public static ListOption[] Filters =>
     [
-        new(RouteService.FilterAll, "Alle"),
-        new(RouteService.FilterActive, "Aktiv"),
-        new(RouteService.FilterInactive, "Getrennt"),
-        new(RouteService.FilterProblem, "Mit Fehler"),
-        new(RouteService.FilterAutoConnect, "Auto-Verbindung"),
+        new(RouteService.FilterAll, T("Alle", "All")),
+        new(RouteService.FilterActive, T("Aktiv", "Active")),
+        new(RouteService.FilterInactive, T("Getrennt", "Disconnected")),
+        new(RouteService.FilterProblem, T("Mit Fehler", "With errors")),
+        new(RouteService.FilterAutoConnect, T("Auto-Verbindung", "Auto-connect")),
     ];
 
-    public static readonly ListOption[] Sortings =
+    public static ListOption[] Sortings =>
     [
-        new(RouteService.SortByName, "Name"),
-        new(RouteService.SortByLocalPort, "Lokaler Port"),
-        new(RouteService.SortByStatus, "Status"),
+        new(RouteService.SortByName, T("Name", "Name")),
+        new(RouteService.SortByLocalPort, T("Lokaler Port", "Local port")),
+        new(RouteService.SortByStatus, T("Status", "Status")),
     ];
 
     private readonly MainWindow _window;
@@ -36,12 +36,12 @@ public sealed class TunnelListPage : UserControl, IRefreshable, ISearchable
     public TunnelListPage(MainWindow window)
     {
         _window = window;
-        var toolbar = new ListToolbar("Verbindungen durchsuchen", Filters, Sortings);
+        var toolbar = new ListToolbar(T("Verbindungen durchsuchen", "Search connections"), Filters, Sortings);
         var list = new EntityList("", showOpenButton: false);
-        _layout = new ListLayout("Verbindungen",
-            "Ein Klick auf Verbinden baut den Tunnel auf: ssh über die SSH-Hops der Verbindung, mit der lokalen Weiterleitung. Anlegen und ändern: Einstellungen › Verbindungen.",
+        _layout = new ListLayout(T("Verbindungen", "Connections"),
+            T("Ein Klick auf Verbinden baut den Tunnel auf: ssh über die SSH-Hops der Verbindung, mit der lokalen Weiterleitung. Anlegen und ändern: Einstellungen › Verbindungen.", "A click on Connect opens the tunnel: ssh through the connection’s SSH hops, with the local forwarding. Create and change: Settings › Connections."),
             toolbar, list);
-        _manageButton = _layout.AddAction("settings", "Verbindungen anlegen …", () => _window.ShowSettings(SettingsPage.RoutesTab), "MatButton.Primary");
+        _manageButton = _layout.AddAction("settings", T("Verbindungen anlegen …", "Create connections …"), () => _window.ShowSettings(SettingsPage.RoutesTab), "MatButton.Primary");
         toolbar.Changed += (_, _) => Refresh();
         list.Opened += (_, id) => Toggle(id);
         Content = Ui.Page(_layout);
@@ -67,8 +67,8 @@ public sealed class TunnelListPage : UserControl, IRefreshable, ISearchable
         var total = RouteService.List().Count;
         var routes = RouteService.List(_layout.Toolbar.Query);
         _layout.List.EmptyText = total == 0
-            ? "Noch keine Verbindung. Verbindungen und SSH-Profile legst du in den Einstellungen an."
-            : "Keine Verbindung passt zur Suche oder zum Filter.";
+            ? T("Noch keine Verbindung. Verbindungen und SSH-Profile legst du in den Einstellungen an.", "No connections yet. You create connections and SSH profiles in the settings.")
+            : T("Keine Verbindung passt zur Suche oder zum Filter.", "No connection matches the search or filter.");
         _manageButton.IsVisible = total == 0;
         _layout.List.Show(routes.Select(Row).ToList(), total);
     }
@@ -97,15 +97,15 @@ public sealed class TunnelListPage : UserControl, IRefreshable, ISearchable
         return new EntityRow(route.Id, status.IsActive ? "link" : "route", route.Name, detail)
         {
             StateWord = TunnelStates.Word(status),
-            Badges = route.ConnectOnStartup ? ["Auto-Verbindung"] : [],
+            Badges = route.ConnectOnStartup ? [T("Auto-Verbindung", "Auto-connect")] : [],
             StateToken = TunnelStates.Token(status),
             SubtitleToken = status.State == TunnelState.Failed ? "Mat.DangerText" : null,
-            Detail = $"Über {chain}",
-            ToolTip = $"{route.Name}\n{route.LocalEndpoint} → {route.TargetEndpoint}\nÜber: {chain}\n{TunnelStates.Word(status)}" +
+            Detail = F("Über {0}", "Via {0}", chain),
+            ToolTip = F("{0}\n{1} → {2}\nÜber: {3}\n{4}", "{0}\n{1} → {2}\nVia: {3}\n{4}", route.Name, route.LocalEndpoint, route.TargetEndpoint, chain, TunnelStates.Word(status)) +
                       (status.Message.Length > 0 && status.State != TunnelState.Connected ? $"\n{status.Message}" : ""),
             Trailing = () => status.IsActive
-                ? Ui.Button("stop", "Trennen", click: () => Toggle(route.Id))
-                : Ui.Button("play", "Verbinden", "MatButton.Primary", () => Toggle(route.Id)),
+                ? Ui.Button("stop", T("Trennen", "Disconnect"), click: () => Toggle(route.Id))
+                : Ui.Button("play", T("Verbinden", "Connect"), "MatButton.Primary", () => Toggle(route.Id)),
         };
     }
 

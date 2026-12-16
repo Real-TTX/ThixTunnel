@@ -39,7 +39,7 @@ internal static class Ui
     public static Window? WindowOf(Control control) => TopLevel.GetTopLevel(control) as Window;
 
     /// <summary>Ctrl on Windows, Cmd on macOS: the modifier of the app's own shortcuts.</summary>
-    public static KeyModifiersName CommandKey => OperatingSystem.IsMacOS() ? new("⌘", Avalonia.Input.KeyModifiers.Meta) : new("Strg", Avalonia.Input.KeyModifiers.Control);
+    public static KeyModifiersName CommandKey => OperatingSystem.IsMacOS() ? new("⌘", Avalonia.Input.KeyModifiers.Meta) : new(T("Strg", "Ctrl"), Avalonia.Input.KeyModifiers.Control);
 
     /// <summary>The ssh of the system (Windows OpenSSH, /usr/bin/ssh); null when it is not installed.</summary>
     public static string? SystemSshPath

@@ -24,12 +24,12 @@ public static class SettingsService
         settings.SshExecutablePath = (settings.SshExecutablePath ?? "").Trim();
         if (settings.SshExecutablePath.Length > 0 && !File.Exists(settings.SshExecutablePath))
         {
-            throw new BusinessException("Das angegebene ssh-Programm wurde nicht gefunden.", nameof(AppSettings.SshExecutablePath));
+            throw new BusinessException(T("Das angegebene ssh-Programm wurde nicht gefunden.", "The specified ssh program was not found."), nameof(AppSettings.SshExecutablePath));
         }
 
         if (!Enum.IsDefined(settings.Appearance))
         {
-            throw new BusinessException("Unbekanntes Erscheinungsbild.", nameof(AppSettings.Appearance));
+            throw new BusinessException(T("Unbekanntes Erscheinungsbild.", "Unknown appearance."), nameof(AppSettings.Appearance));
         }
 
         if (!settings.CheckForUpdates)

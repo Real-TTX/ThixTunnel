@@ -12,20 +12,20 @@ namespace ThixTunnel.Pages;
 /// </summary>
 public sealed class ProfileListPage : UserControl, IRefreshable, ISearchable
 {
-    private static readonly ListOption[] Filters =
+    private static ListOption[] Filters =>
     [
-        new(ProfileService.FilterAll, "Alle"),
-        new(ProfileService.FilterAgent, "SSH-Agent"),
-        new(ProfileService.FilterKeyFile, "Schlüsseldatei"),
-        new(ProfileService.FilterPassword, "Passwort"),
-        new(ProfileService.FilterUnused, "Unbenutzt"),
+        new(ProfileService.FilterAll, T("Alle", "All")),
+        new(ProfileService.FilterAgent, T("SSH-Agent", "SSH agent")),
+        new(ProfileService.FilterKeyFile, T("Schlüsseldatei", "Key file")),
+        new(ProfileService.FilterPassword, T("Passwort", "Password")),
+        new(ProfileService.FilterUnused, T("Unbenutzt", "Unused")),
     ];
 
-    private static readonly ListOption[] Sortings =
+    private static ListOption[] Sortings =>
     [
-        new(ProfileService.SortByName, "Name"),
-        new(ProfileService.SortByHost, "Server"),
-        new(ProfileService.SortByUsage, "Verwendung"),
+        new(ProfileService.SortByName, T("Name", "Name")),
+        new(ProfileService.SortByHost, T("Server", "Server")),
+        new(ProfileService.SortByUsage, T("Verwendung", "Usage")),
     ];
 
     private readonly MainWindow _window;
@@ -37,12 +37,12 @@ public sealed class ProfileListPage : UserControl, IRefreshable, ISearchable
     public ProfileListPage(MainWindow window)
     {
         _window = window;
-        var toolbar = new ListToolbar("Profile durchsuchen", Filters, Sortings);
-        var list = new EntityList("", openName: "bearbeiten");
-        _layout = new ListLayout(null, "Ein SSH-Profil beschreibt die Anmeldung an einem Server: Adresse, Port, Benutzer und Schlüssel.", toolbar, list);
-        _newButton = _layout.AddAction("plus", "Neues SSH-Profil", () => Open(null), "MatButton.Primary");
-        _editButton = _layout.AddAction("edit", "Bearbeiten", () => Open(_layout.List.SelectedId));
-        _deleteButton = _layout.AddAction("trash", "Löschen", Delete, "MatButton.Danger", separated: true);
+        var toolbar = new ListToolbar(T("Profile durchsuchen", "Search profiles"), Filters, Sortings);
+        var list = new EntityList("", openName: T("bearbeiten", "edit"));
+        _layout = new ListLayout(null, T("Ein SSH-Profil beschreibt die Anmeldung an einem Server: Adresse, Port, Benutzer und Schlüssel.", "An SSH profile describes the sign-in at a server: address, port, user and key."), toolbar, list);
+        _newButton = _layout.AddAction("plus", T("Neues SSH-Profil", "New SSH profile"), () => Open(null), "MatButton.Primary");
+        _editButton = _layout.AddAction("edit", T("Bearbeiten", "Edit"), () => Open(_layout.List.SelectedId));
+        _deleteButton = _layout.AddAction("trash", T("Löschen", "Delete"), Delete, "MatButton.Danger", separated: true);
         toolbar.Changed += (_, _) => Refresh();
         list.Opened += (_, id) => Open(id);
         list.SelectionChanged += (_, _) => RefreshActions();
@@ -58,9 +58,9 @@ public sealed class ProfileListPage : UserControl, IRefreshable, ISearchable
 
     public static string AuthenticationLabel(SshAuthenticationMethod method) => method switch
     {
-        SshAuthenticationMethod.KeyFile => "Schlüsseldatei",
-        SshAuthenticationMethod.Password => "Passwort",
-        _ => "SSH-Agent",
+        SshAuthenticationMethod.KeyFile => T("Schlüsseldatei", "Key file"),
+        SshAuthenticationMethod.Password => T("Passwort", "Password"),
+        _ => T("SSH-Agent", "SSH agent"),
     };
 
     public void Refresh()
@@ -68,15 +68,15 @@ public sealed class ProfileListPage : UserControl, IRefreshable, ISearchable
         var usage = ProfileService.GetUsage();
         var total = ProfileService.List().Count;
         _layout.List.EmptyText = total == 0
-            ? "Noch kein SSH-Profil. Mit „Neues SSH-Profil“ legst du den ersten Server an."
-            : "Kein Profil passt zur Suche oder zum Filter.";
+            ? T("Noch kein SSH-Profil. Mit „Neues SSH-Profil“ legst du den ersten Server an.", "No SSH profile yet. With “New SSH profile” you add the first server.")
+            : T("Kein Profil passt zur Suche oder zum Filter.", "No profile matches the search or filter.");
         _layout.List.Show(ProfileService.List(_layout.Toolbar.Query).Select(profile =>
         {
             var used = usage.GetValueOrDefault(profile.Id);
             var badges = new List<string> { AuthenticationLabel(profile.AuthenticationMethod) };
             if (used == 0)
             {
-                badges.Add("unbenutzt");
+                badges.Add(T("unbenutzt", "unused"));
             }
 
             return new EntityRow(profile.Id, profile.AuthenticationMethod == SshAuthenticationMethod.Password ? "lock" : "key", profile.Name, profile.DisplayAddress)
@@ -85,8 +85,8 @@ public sealed class ProfileListPage : UserControl, IRefreshable, ISearchable
                 Detail = used switch
                 {
                     0 => profile.Description,
-                    1 => "In 1 Verbindung" + (profile.Description.Length > 0 ? $" · {profile.Description}" : ""),
-                    _ => $"In {used} Verbindungen" + (profile.Description.Length > 0 ? $" · {profile.Description}" : ""),
+                    1 => T("In 1 Verbindung", "In 1 connection") + (profile.Description.Length > 0 ? $" · {profile.Description}" : ""),
+                    _ => F("In {0} Verbindungen", "In {0} connections", used) + (profile.Description.Length > 0 ? $" · {profile.Description}" : ""),
                 },
             };
         }).ToList(), total);
@@ -111,7 +111,7 @@ public sealed class ProfileListPage : UserControl, IRefreshable, ISearchable
             return;
         }
 
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), $"„{profile.Name}“ löschen?", "Das SSH-Profil wird gelöscht. Ein Profil, das eine Verbindung noch verwendet, bleibt erhalten.", "Löschen", isDestructive: true))
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), F("„{0}“ löschen?", "Delete “{0}”?", profile.Name), T("Das SSH-Profil wird gelöscht. Ein Profil, das eine Verbindung noch verwendet, bleibt erhalten.", "The SSH profile is deleted. A profile that a connection still uses is kept."), T("Löschen", "Delete"), isDestructive: true))
         {
             return;
         }
@@ -120,7 +120,7 @@ public sealed class ProfileListPage : UserControl, IRefreshable, ISearchable
         {
             AppEvents.NotifyDataChanged();
             Refresh();
-            _layout.Message.Show($"„{profile.Name}“ wurde gelöscht.", InfoSeverity.Success);
+            _layout.Message.Show(F("„{0}“ wurde gelöscht.", "“{0}” was deleted.", profile.Name), InfoSeverity.Success);
         }
     }
 }

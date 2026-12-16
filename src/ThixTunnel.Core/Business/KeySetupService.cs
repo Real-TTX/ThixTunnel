@@ -37,7 +37,7 @@ public static partial class KeySetupService
     {
         if (!PublicKeyPattern().IsMatch(publicKey))
         {
-            throw new BusinessException("Der erzeugte öffentliche Schlüssel hat ein unerwartetes Format.");
+            throw new BusinessException(T("Der erzeugte öffentliche Schlüssel hat ein unerwartetes Format.", "The generated public key has an unexpected format."));
         }
 
         const string file = "~/.ssh/authorized_keys";
@@ -59,7 +59,7 @@ public static partial class KeySetupService
                 continue;
             }
 
-            report($"Schlüssel wird auf „{profile.Name}“ hinterlegt – bitte einmal das Passwort eingeben …");
+            report(F("Schlüssel wird auf „{0}“ hinterlegt – bitte einmal das Passwort eingeben …", "Adding the key on “{0}” – please enter the password once …", profile.Name));
             Log.Info($"Route '{route.Name}': setting up a key for profile '{profile.Name}'");
 
             string publicKey;
@@ -70,13 +70,13 @@ public static partial class KeySetupService
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or BusinessException)
             {
                 Log.Error($"Key for profile '{profile.Name}' could not be created", exception);
-                return new KeySetupResult(current, TunnelProblem.Unknown, $"Schlüssel für „{profile.Name}“ konnte nicht erzeugt werden: {exception.Message}");
+                return new KeySetupResult(current, TunnelProblem.Unknown, F("Schlüssel für „{0}“ konnte nicht erzeugt werden: {1}", "The key for “{0}” could not be created: {1}", profile.Name, exception.Message));
             }
 
             var failure = await AuthorizeAsync(sshExecutable, askPassProgram, route, current.Take(index + 1).ToList(), publicKey, track, token);
             if (failure is not null || token.IsCancellationRequested)
             {
-                return new KeySetupResult(current, failure?.Problem ?? TunnelProblem.None, failure?.Message ?? "Getrennt");
+                return new KeySetupResult(current, failure?.Problem ?? TunnelProblem.None, failure?.Message ?? T("Getrennt", "Disconnected"));
             }
 
             var updated = profile.Clone();
@@ -104,7 +104,7 @@ public static partial class KeySetupService
             var keygen = SshExecutable.Sibling(sshExecutable, "ssh-keygen");
             if (!File.Exists(keygen))
             {
-                throw new BusinessException("ssh-keygen wurde neben ssh nicht gefunden.");
+                throw new BusinessException(T("ssh-keygen wurde neben ssh nicht gefunden.", "ssh-keygen was not found next to ssh."));
             }
 
             var comment = SafeCommentPattern().Replace($"thixtunnel-{Environment.MachineName}-{profile.Name}", "-");
@@ -120,7 +120,7 @@ public static partial class KeySetupService
             process.WaitForExit();
             if (process.ExitCode != 0 || !File.Exists(publicKeyFile))
             {
-                throw new BusinessException($"ssh-keygen ist fehlgeschlagen: {errors.Trim()}");
+                throw new BusinessException(F("ssh-keygen ist fehlgeschlagen: {0}", "ssh-keygen failed: {0}", errors.Trim()));
             }
         }
 
@@ -146,7 +146,7 @@ public static partial class KeySetupService
             process.Stop();
             return token.IsCancellationRequested
                 ? null
-                : new KeySetupResult(hops, TunnelProblem.Unknown, $"Schlüssel für „{target.Name}“: keine Anmeldung innerhalb von 5 Minuten.");
+                : new KeySetupResult(hops, TunnelProblem.Unknown, F("Schlüssel für „{0}“: keine Anmeldung innerhalb von 5 Minuten.", "Key for “{0}”: no authentication within 5 minutes.", target.Name));
         }
         finally
         {
@@ -167,11 +167,12 @@ public static partial class KeySetupService
         if (process.ExitCode == 255)
         {
             var problem = SshErrorClassifier.Classify(errorOutput);
-            return new KeySetupResult(hops, problem, $"Schlüssel für „{target.Name}“: {SshErrorClassifier.Describe(problem)}");
+            return new KeySetupResult(hops, problem, F("Schlüssel für „{0}“: {1}", "Key for “{0}”: {1}", target.Name, SshErrorClassifier.Describe(problem)));
         }
 
         return new KeySetupResult(hops, TunnelProblem.Unknown,
-            $"Der Schlüssel konnte auf „{target.Name}“ nicht eingetragen werden (nur Linux-/Unix-Server werden unterstützt){(detail.Length > 0 ? ": " + detail : "")}");
+            F("Der Schlüssel konnte auf „{0}“ nicht eingetragen werden (nur Linux-/Unix-Server werden unterstützt){1}", "The key could not be added on “{0}” (only Linux/Unix servers are supported){1}",
+                target.Name, detail.Length > 0 ? ": " + detail : ""));
     }
 
     [GeneratedRegex(@"^ssh-ed25519 [A-Za-z0-9+/=]+ [A-Za-z0-9._@-]+$")]

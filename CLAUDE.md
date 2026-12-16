@@ -6,13 +6,14 @@ Guidance for working in this repository. Keep it in sync with the code: update i
 
 A tray / menu bar application for **Windows and macOS** around `ssh -N -J … -L …`: SSH profiles (one server each), tunnel routes
 (ordered hops + one local TCP forwarding), connect/disconnect with status, automatic connection and reconnection, tray, autostart,
-setup (Windows) / app bundle (macOS), OTA updates. Concept and acceptance criteria: `docs/konzept.md`. UI language: German.
+setup (Windows) / app bundle (macOS), OTA updates. Concept and acceptance criteria: `docs/konzept.md`. UI in **German and English**
+(MatDesign docs/LANGUAGES.md): the system decides, the setting Sprache/Language (Einstellungen › Allgemein) overrides it at the next start.
 Code, comments and identifiers: English.
 
 Tray-Standard (entschieden 13.12.2026): "Anwendung ins Tray minimieren" on and the autostart on (the tunnels run in the
 background); a settings.json without the value keeps the default (no migration).
 
-Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.5** (the desktop toolkit of MatDesign,
+Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.6.1** (the desktop toolkit of MatDesign,
 copied into `src/ThixTunnel/MatDesktop/`: Fluent underneath, MatUi's tokens, light and dark, the "Apple-like" flat look), xUnit,
 the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The desktop app follows MatDesign's rules DESK, TRAY and SETUP
 (`docs/DESKTOP.md` in MatDesign; MatDesktop and its README are on MatDesign's branch `dev`).
@@ -25,10 +26,20 @@ the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The deskto
   real pages driven like a user would, the snapshot of every window). Each test gets its own data folder and LaunchAgents folder
   (`TestData`); UI tests also `SandboxScope` (no policy, autostart entry in memory) and `SampleData`. `[WindowsFact]` / `[MacFact]` run
   only on their system; CI runs the tests on both.
-- **Snapshots:** `ThixTunnel --snapshot docs/images` draws every window headless (light and dark): `setup-*` (Windows),
+- **Snapshots:** `ThixTunnel --snapshot docs/images [--language en]` draws every window headless (light and dark; German without `--language en`): `setup-*` (Windows),
   `main-{connections,folded,route-edit,profile-edit,settings,routes,profiles,updates,about}`, `info`, `askpass-{password,hostkey}`,
   `toast`, `tray-icon-{windows,macos}` - from `SampleData` in a temporary data folder, version 1.0.0, never data of the machine.
   A new window or page: add it to `Snapshot.cs` and look at the pictures.
+- **Texts: German and English.** Every text a person reads is a pair, German first: `T("Speichern", "Save")` / `F("{0} Verbindungen", "{0} connections", n)`
+  in `src/ThixTunnel` (global static using of `MatDesktop.MatLanguage`; `MatLanguage.T` in a generic class with a type parameter `T`), the same in
+  `src/ThixTunnel.Core` (`CoreLanguage`), `{mat:T Speichern, Save}` in AXAML. `App.ApplyLanguage` (in `App.Initialize`, from `AppSettings.Language`;
+  `App.LanguageForTests` first) sets the cultures of the process; `Program.Main` starts with `MatRestart.WaitForPrevious`; the row Sprache (MatDesktop's
+  `MatLanguageRow`, under Erscheinungsbild) saves at once and offers "Jetzt neu starten" (`App.Restart`). Data stays as it is: tunnel, host and profile
+  names, ssh's output that `SshErrorClassifier` / `AskPassProtocol` read (the prompt ssh sends is shown as ssh wrote it), the generated ssh config, log lines,
+  the registry values and file names of the setup, the command-line errors of `InstallerOptions` (exit code 2, German). The sample data (`SampleData`)
+  follows the language. Never change the German text of a pair without the tests (they read German and de-DE formats: `GermanTexts`;
+  `THIXTUNNEL_TEST_SYSTEM_CULTURE=en-US` plays an English CI runner – run the tests once with it before a push); `LanguageTests` opens every page,
+  tab, edit page, About, Info and the askpass dialog in English and fails for a German word.
 - `powershell -File scripts\e2e-docker.ps1` – real two-hop tunnel against Docker SSH servers (`tests/e2e/Dockerfile`), Windows;
   the user's `~/.ssh` is never touched (own key and known_hosts via `SshConfigWriter.KnownHostsFileForTests`).
 - Run the app against sample data: set `THIXTUNNEL_DATA_DIR` to a folder (data, logs and generated ssh configs go there).
@@ -140,8 +151,8 @@ Development builds are never a setup; a run with its own `THIXTUNNEL_DATA_DIR` i
   never a literal colour, no theme file of our own (DESK-02); light, dark or like the system (setting "Erscheinungsbild"). Icons only from
   MatUi's sprite (`MatIcon Icon="route"`, DESK-09) - no icon font. Named looks are MatDesktop's control themes (`Themed("MatButton.Primary")`,
   `MatCard`, `MatList` + `MatCardRow` / `MatChoiceRow`, `MatBadge.Soft`, `MatText.*`). Settings are `MatSettingRow`s, fields `MatFormField`s.
-  The tray menu, Info, notifications and the setup are MatDesktop's (TRAY-01 … TRAY-05, SETUP-01 … SETUP-07). German only for now
-  (DESK-08 is a Should).
+  The tray menu, Info, notifications and the setup are MatDesktop's (TRAY-01 … TRAY-05, SETUP-01 … SETUP-07). German and English
+  (DESK-08, see "Texts" above).
 - **Avalonia:** `IsVisible` instead of Visibility, `ToolTip.Tip`, dialogs are async (`ConfirmDialog.AskAsync`), clipboard and file
   pickers through `TopLevel`. Icon-only buttons (`Ui.IconButton`) and tab items get `AutomationProperties.Name` and a tool tip.
 - Several instances of a control on one page must work (no static state in controls).

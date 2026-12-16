@@ -34,11 +34,11 @@ public sealed class ListToolbar : Grid
         _search = new TextBox { Watermark = searchHint, HorizontalAlignment = HorizontalAlignment.Stretch }.Themed("MatSearchBox");
         AutomationProperties.SetName(_search, searchHint);
         _filter = new ComboBox { ItemsSource = filters, SelectedIndex = 0, MinWidth = 160, Margin = new Thickness(10, 0, 0, 0), IsVisible = filters.Count > 1 };
-        AutomationProperties.SetName(_filter, "Filter");
-        ToolTip.SetTip(_filter, "Filter");
+        AutomationProperties.SetName(_filter, T("Filter", "Filter"));
+        ToolTip.SetTip(_filter, T("Filter", "Filter"));
         _sort = new ComboBox { ItemsSource = sortings, SelectedIndex = 0, MinWidth = 150, Margin = new Thickness(10, 0, 0, 0), IsVisible = sortings.Count > 1 };
-        AutomationProperties.SetName(_sort, "Sortierung");
-        ToolTip.SetTip(_sort, "Sortierung");
+        AutomationProperties.SetName(_sort, T("Sortierung", "Sorting"));
+        ToolTip.SetTip(_sort, T("Sortierung", "Sorting"));
         _direction = new Button { Margin = new Thickness(6, 0, 0, 0), IsVisible = sortings.Count > 1, VerticalAlignment = VerticalAlignment.Center }.Themed("MatButton.Icon");
         _direction.Click += (_, _) =>
         {
@@ -84,7 +84,7 @@ public sealed class ListToolbar : Grid
     {
         var ascending = _sortDirection == SortDirection.Ascending;
         _direction.Content = new MatIcon { Icon = ascending ? "arrow-up" : "arrow-down", Size = 16 };
-        var name = ascending ? "Aufsteigend sortiert" : "Absteigend sortiert";
+        var name = ascending ? T("Aufsteigend sortiert", "Sorted ascending") : T("Absteigend sortiert", "Sorted descending");
         ToolTip.SetTip(_direction, name);
         AutomationProperties.SetName(_direction, name);
     }

@@ -54,8 +54,8 @@ public partial class MainWindow : MatWindow
         };
 
         var command = Ui.CommandKey.Name;
-        _navConnections = new MatNavItem("route", "Verbindungen", $"{command}+1") { IsCurrent = true };
-        _navSettings = new MatNavItem("settings", "Einstellungen", $"{command}+,");
+        _navConnections = new MatNavItem("route", T("Verbindungen", "Connections"), $"{command}+1") { IsCurrent = true };
+        _navSettings = new MatNavItem("settings", T("Einstellungen", "Settings"), $"{command}+,");
         Sidebar.Items.Add(_navConnections);
         Sidebar.Settings = _navSettings;
         Sidebar.Version = AppInfo.Version;
@@ -256,11 +256,12 @@ public partial class MainWindow : MatWindow
 
         var paused = TunnelManager.AutomationPaused;
         PauseLabel.Icon = paused ? "play" : "pause";
-        PauseLabel.Text = paused ? "Automatik fortsetzen" : "Automatik pausieren";
+        PauseLabel.Text = paused ? T("Automatik fortsetzen", "Resume automation") : T("Automatik pausieren", "Pause automation");
         AutomationProperties.SetName(PauseButton, PauseLabel.Text);
         ToolTip.SetTip(PauseButton, paused
-            ? "Automatische Verbindungen und Wiederholungen laufen wieder."
-            : "Keine automatischen Verbindungen und keine Wiederholungen, bis du fortsetzt. Verbundene Tunnel bleiben verbunden.");
+            ? T("Automatische Verbindungen und Wiederholungen laufen wieder.", "Automatic connections and retries run again.")
+            : T("Keine automatischen Verbindungen und keine Wiederholungen, bis du fortsetzt. Verbundene Tunnel bleiben verbunden.",
+                "No automatic connections and no retries until you resume. Connected tunnels stay connected."));
         if (paused)
         {
             PauseButton.Themed("MatButton.Warning");

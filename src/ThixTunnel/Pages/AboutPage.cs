@@ -24,10 +24,10 @@ public sealed class AboutPage : UserControl
 
     public AboutPage()
     {
-        _updateButton = Ui.Button("download", "Nach Updates suchen …", click: OpenUpdates);
+        _updateButton = Ui.Button("download", T("Nach Updates suchen …", "Check for updates …"), click: OpenUpdates);
         var configuredSsh = SettingsService.Get().SshExecutablePath;
         SystemText = new SelectableTextBlock { Text = $"{RuntimeInformation.OSDescription} ({UpdateService.PlatformKey}), .NET {Environment.Version}", TextWrapping = TextWrapping.Wrap };
-        SshText = new SelectableTextBlock { Text = Ui.Breakable(configuredSsh.Length > 0 ? configuredSsh : Ui.SystemSshPath ?? "OpenSSH-Client nicht gefunden"), TextWrapping = TextWrapping.Wrap };
+        SshText = new SelectableTextBlock { Text = Ui.Breakable(configuredSsh.Length > 0 ? configuredSsh : Ui.SystemSshPath ?? T("OpenSSH-Client nicht gefunden", "OpenSSH client not found")), TextWrapping = TextWrapping.Wrap };
         DataText = new SelectableTextBlock { Text = Ui.Breakable(AppPaths.DataDirectory), TextWrapping = TextWrapping.Wrap };
         VersionText = new SelectableTextBlock { Text = MatVersion.Format(AppInfo.Version, AppInfo.Channel), FontSize = MatTokens.Type.FsSm };
 
@@ -43,7 +43,7 @@ public sealed class AboutPage : UserControl
         {
             VerticalAlignment = VerticalAlignment.Center,
             Spacing = 4,
-            Children = { wordMark, Ui.Text("SSH-Tunnel für Windows und macOS", "MatText.Muted"), VersionText },
+            Children = { wordMark, Ui.Text(T("SSH-Tunnel für Windows und macOS", "SSH tunnels for Windows and macOS"), "MatText.Muted"), VersionText },
         });
 
         var update = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
@@ -60,9 +60,9 @@ public sealed class AboutPage : UserControl
 
         var facts = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto") };
         AddFact(facts, 0, "Build", new TextBlock { Text = AppInfo.BuildNumber > 0 ? $"#{AppInfo.BuildNumber}" : "–" });
-        AddFact(facts, 1, "System", SystemText);
+        AddFact(facts, 1, T("System", "System"), SystemText);
         AddFact(facts, 2, "ssh", SshText);
-        AddFact(facts, 3, "Daten", DataText);
+        AddFact(facts, 3, T("Daten", "Data"), DataText);
 
         var card = new StackPanel { Spacing = 18 };
         card.Children.Add(head);
@@ -71,21 +71,23 @@ public sealed class AboutPage : UserControl
         {
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 21,
-            Text = "SSH-Profile, mehrere Hops und lokale Portweiterleitungen: ThixTunnel baut Tunnel mit dem OpenSSH des Systems auf (ssh -J … -L …), " +
+            Text = T("SSH-Profile, mehrere Hops und lokale Portweiterleitungen: ThixTunnel baut Tunnel mit dem OpenSSH des Systems auf (ssh -J … -L …), " +
                    "verbindet auf Wunsch automatisch und nach Abbrüchen erneut – im Infobereich (Windows) oder in der Menüleiste (macOS).",
+                   "SSH profiles, several hops and local port forwarding: ThixTunnel opens tunnels with the system’s OpenSSH (ssh -J … -L …), " +
+                   "connects automatically if you like and again after drops – in the notification area (Windows) or the menu bar (macOS)."),
         });
         card.Children.Add(facts);
-        card.Children.Add(Ui.Text("© Matthias Schmoldt. Gestaltung und Symbole: MatDesign (Symbole: Lucide, ISC-Lizenz).", "MatText.Faint"));
+        card.Children.Add(Ui.Text(T("© Matthias Schmoldt. Gestaltung und Symbole: MatDesign (Symbole: Lucide, ISC-Lizenz).", "© Matthias Schmoldt. Design and icons: MatDesign (icons: Lucide, ISC license)."), "MatText.Faint"));
 
         var page = new StackPanel { Spacing = 18, MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Left };
-        page.Children.Add(new TextBlock { Text = "Über ThixTunnel" }.Themed("MatText.PageTitle"));
+        page.Children.Add(new TextBlock { Text = T("Über ThixTunnel", "About ThixTunnel") }.Themed("MatText.PageTitle"));
         page.Children.Add(new Border { Child = card, Padding = new Thickness(24) }.Themed("MatCard"));
         page.Children.Add(new ActionBar
         {
             Children =
             {
-                Ui.Button("external", "Projekt auf GitHub", click: () => Ui.OpenExternal($"https://github.com/{AppInfo.Repository}")),
-                Ui.Button("route", "Zu den Verbindungen", click: () => (Ui.WindowOf(this) as MainWindow)?.ShowConnections()),
+                Ui.Button("external", T("Projekt auf GitHub", "Project on GitHub"), click: () => Ui.OpenExternal($"https://github.com/{AppInfo.Repository}")),
+                Ui.Button("route", T("Zu den Verbindungen", "Go to connections"), click: () => (Ui.WindowOf(this) as MainWindow)?.ShowConnections()),
             },
         });
         Content = Ui.Page(page);
@@ -118,15 +120,15 @@ public sealed class AboutPage : UserControl
     {
         var result = UpdateService.LastResult;
         var available = result is { IsUpdateAvailable: true, Manifest: not null };
-        _updateTitle.Text = available ? $"Version {result!.Manifest!.Version} ist verfügbar" : AppInfo.IsLocalBuild ? "Lokaler Build" : "Updates";
+        _updateTitle.Text = available ? F("Version {0} ist verfügbar", "Version {0} is available", result!.Manifest!.Version) : AppInfo.IsLocalBuild ? T("Lokaler Build", "Local build") : T("Updates", "Updates");
         _updateText.Text = available
-            ? "Installieren dauert nur einen Moment, aktive Tunnel werden danach wieder verbunden."
+            ? T("Installieren dauert nur einen Moment, aktive Tunnel werden danach wieder verbunden.", "Installing takes only a moment; active tunnels are reconnected afterwards.")
             : AppInfo.IsLocalBuild
                 ? MatVersion.LocalNote(AppInfo.Channel) ?? ""
                 : result is null
-                    ? "Noch nicht geprüft."
-                    : $"{result.Message} Zuletzt geprüft um {(UpdateService.LastCheck is { } last ? last.ToLocalTime().ToString("HH:mm") : "–")}.";
-        ((IconLabel)_updateButton.Content!).Text = available ? "Update installieren …" : "Nach Updates suchen …";
+                    ? T("Noch nicht geprüft.", "Not checked yet.")
+                    : F("{0} Zuletzt geprüft um {1}.", "{0} Last checked at {1}.", result.Message, UpdateService.LastCheck is { } last ? last.ToLocalTime().ToString(T("HH:mm", "t")) : "–");
+        ((IconLabel)_updateButton.Content!).Text = available ? T("Update installieren …", "Install update …") : T("Nach Updates suchen …", "Check for updates …");
         _updateButton.IsVisible = available || UpdateService.CanUpdate;
         if (available)
         {

@@ -138,7 +138,7 @@ public sealed class EditLayout : StackPanel
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Core.Infrastructure.Log.Error("Saving failed", exception);
-            Message.Show($"Speichern nicht möglich: {exception.Message}", InfoSeverity.Error);
+            Message.Show(F("Speichern nicht möglich: {0}", "Could not save: {0}", exception.Message), InfoSeverity.Error);
             return false;
         }
     }
@@ -157,7 +157,7 @@ public sealed class EditLayout : StackPanel
         }
 
         target.Error = exception.Message;
-        Message.Show("Bitte die markierte Angabe prüfen.", InfoSeverity.Error);
+        Message.Show(T("Bitte die markierte Angabe prüfen.", "Please check the marked entry."), InfoSeverity.Error);
         foreach (var tab in Tabs.Items.OfType<TabItem>())
         {
             if (tab.Content is Control content && content.GetLogicalDescendants().Contains(target))

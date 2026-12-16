@@ -106,8 +106,8 @@ internal sealed class TrayIcon : IDisposable
             var status = TunnelManager.GetStatus(route.Id);
             var routeId = route.Id;
             _menu.AddOwn(status.IsActive
-                    ? $"{route.Name} trennen  ({TunnelStates.Word(status)})"
-                    : $"{route.Name} verbinden" + (status.State == TunnelState.Failed ? "  (Fehler)" : ""),
+                    ? F("{0} trennen  ({1})", "Disconnect {0}  ({1})", route.Name, TunnelStates.Word(status))
+                    : F("{0} verbinden", "Connect {0}", route.Name) + (status.State == TunnelState.Failed ? T("  (Fehler)", "  (Error)") : ""),
                 () => Toggle(routeId));
         }
 
@@ -116,7 +116,7 @@ internal sealed class TrayIcon : IDisposable
             _menu.AddOwnSeparator();
         }
 
-        _menu.AddOwn(TunnelManager.AutomationPaused ? "Automatik fortsetzen" : "Automatik pausieren",
+        _menu.AddOwn(TunnelManager.AutomationPaused ? T("Automatik fortsetzen", "Resume automation") : T("Automatik pausieren", "Pause automation"),
             () => TunnelManager.SetAutomationPaused(!TunnelManager.AutomationPaused));
     }
 
@@ -163,6 +163,6 @@ internal sealed class TrayIcon : IDisposable
         }
 
         var name = RouteService.Get(status.RouteId)?.Name ?? "Tunnel";
-        ShowNotification($"{name}: Verbindung fehlgeschlagen", status.Message, isWarning: true);
+        ShowNotification(F("{0}: Verbindung fehlgeschlagen", "{0}: Connection failed", name), status.Message, isWarning: true);
     }
 }

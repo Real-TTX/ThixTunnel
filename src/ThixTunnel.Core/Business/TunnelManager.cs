@@ -191,11 +191,11 @@ public static class TunnelManager
 
     private static void Start(Guid routeId, bool interactive, int attempt)
     {
-        var route = RouteService.Get(routeId) ?? throw new BusinessException("Die Tunnelroute existiert nicht mehr.");
+        var route = RouteService.Get(routeId) ?? throw new BusinessException(T("Die Tunnelroute existiert nicht mehr.", "The connection no longer exists."));
         var hops = RouteService.GetHops(route);
         if (hops.Count == 0 || hops.Count != route.HopProfileIds.Count)
         {
-            throw new BusinessException("Ein SSH-Profil dieser Route fehlt. Bitte die Route bearbeiten.");
+            throw new BusinessException(T("Ein SSH-Profil dieser Route fehlt. Bitte die Route bearbeiten.", "An SSH profile of this connection is missing. Please edit the connection."));
         }
 
         AccessPolicy.EnsureBindAddressAllowed(route.LocalAddress);
@@ -321,11 +321,11 @@ public static class TunnelManager
 
         if (NetworkProbe.IsListening(route.LocalAddress, route.LocalPort))
         {
-            return new AttemptResult(TunnelProblem.LocalPortInUse, $"Lokaler Port {route.LocalPort} ist bereits belegt", false);
+            return new AttemptResult(TunnelProblem.LocalPortInUse, F("Lokaler Port {0} ist bereits belegt", "Local port {0} is already in use", route.LocalPort), false);
         }
 
         SetStatus(new TunnelStatus(route.Id, TunnelState.Connecting, TunnelProblem.None,
-            attempt == 0 ? "Verbindung wird aufgebaut …" : $"Neuer Versuch {attempt} …", DateTimeOffset.Now, Attempt: attempt), session);
+            attempt == 0 ? T("Verbindung wird aufgebaut …", "Connecting …") : F("Neuer Versuch {0} …", "Retry {0} …", attempt), DateTimeOffset.Now, Attempt: attempt), session);
         Log.Info($"Route '{route.Name}': connecting via {hops.Count} hop(s), interactive={interactive}");
 
         SshProcess process;
@@ -336,7 +336,7 @@ public static class TunnelManager
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
         {
             Log.Error($"Route '{route.Name}': ssh could not be started", exception);
-            return new AttemptResult(TunnelProblem.SshNotFound, $"ssh konnte nicht gestartet werden: {exception.Message}", false);
+            return new AttemptResult(TunnelProblem.SshNotFound, F("ssh konnte nicht gestartet werden: {0}", "ssh could not be started: {0}", exception.Message), false);
         }
 
         session.Process = process;
@@ -350,7 +350,7 @@ public static class TunnelManager
                 if (connectedSince is null && NetworkProbe.IsListening(route.LocalAddress, route.LocalPort))
                 {
                     connectedSince = DateTimeOffset.Now;
-                    SetStatus(new TunnelStatus(route.Id, TunnelState.Connected, TunnelProblem.None, "Tunnel erfolgreich aufgebaut", connectedSince.Value), session);
+                    SetStatus(new TunnelStatus(route.Id, TunnelState.Connected, TunnelProblem.None, T("Tunnel erfolgreich aufgebaut", "Tunnel established"), connectedSince.Value), session);
                     Log.Info($"Route '{route.Name}': connected on {route.LocalEndpoint}");
                 }
 
@@ -375,7 +375,7 @@ public static class TunnelManager
         }
         catch (OperationCanceledException)
         {
-            return new AttemptResult(TunnelProblem.None, "Getrennt", false);
+            return new AttemptResult(TunnelProblem.None, T("Getrennt", "Disconnected"), false);
         }
         finally
         {

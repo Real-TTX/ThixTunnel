@@ -24,22 +24,22 @@ public static class SampleData
         ProfileService.Save(new SshProfile
         {
             Id = GatewayId, Name = "Gateway", HostName = "gateway.example.com", UserName = "anna",
-            AuthenticationMethod = SshAuthenticationMethod.Agent, Description = "Sprungserver im Rechenzentrum",
+            AuthenticationMethod = SshAuthenticationMethod.Agent, Description = T("Sprungserver im Rechenzentrum", "Jump host in the data center"),
         });
         ProfileService.Save(new SshProfile
         {
-            Id = DatabaseId, Name = "Datenbankserver", HostName = "10.0.4.12", UserName = "anna",
+            Id = DatabaseId, Name = T("Datenbankserver", "Database server"), HostName = "10.0.4.12", UserName = "anna",
             AuthenticationMethod = SshAuthenticationMethod.Agent,
         });
         ProfileService.Save(new SshProfile
         {
-            Id = BuildServerId, Name = "Build-Server", HostName = "build.example.com", Port = 2222, UserName = "anna",
+            Id = BuildServerId, Name = T("Build-Server", "Build server"), HostName = "build.example.com", Port = 2222, UserName = "anna",
             AuthenticationMethod = SshAuthenticationMethod.Password, SetUpKeyOnFirstLogin = true,
         });
 
         RouteService.Save(new TunnelRoute
         {
-            Id = PostgresRouteId, Name = "Postgres Produktion", HopProfileIds = [GatewayId, DatabaseId],
+            Id = PostgresRouteId, Name = T("Postgres Produktion", "Postgres production"), HopProfileIds = [GatewayId, DatabaseId],
             LocalPort = 5433, TargetHost = "127.0.0.1", TargetPort = 5432, ConnectOnStartup = true,
         });
         RouteService.Save(new TunnelRoute
@@ -62,9 +62,9 @@ public static class SampleData
     /// <summary>The states of the pictures: two tunnels connected, one waits for its next attempt, one failed.</summary>
     public static IReadOnlyList<TunnelStatus> Statuses(DateTimeOffset now) =>
     [
-        new(PostgresRouteId, TunnelState.Connected, TunnelProblem.None, "Verbunden", now.AddMinutes(-42)),
-        new(GrafanaRouteId, TunnelState.Connected, TunnelProblem.None, "Verbunden", now.AddMinutes(-42)),
-        new(RedisRouteId, TunnelState.WaitingForRetry, TunnelProblem.ConnectionLost, "Verbindung unterbrochen", now.AddSeconds(-20), now.AddSeconds(40), 2),
-        new(JenkinsRouteId, TunnelState.Failed, TunnelProblem.AuthenticationRequired, "Anmeldung fehlgeschlagen – Passwort beim manuellen Verbinden eingeben.", now.AddMinutes(-5)),
+        new(PostgresRouteId, TunnelState.Connected, TunnelProblem.None, T("Verbunden", "Connected"), now.AddMinutes(-42)),
+        new(GrafanaRouteId, TunnelState.Connected, TunnelProblem.None, T("Verbunden", "Connected"), now.AddMinutes(-42)),
+        new(RedisRouteId, TunnelState.WaitingForRetry, TunnelProblem.ConnectionLost, T("Verbindung unterbrochen", "Connection lost"), now.AddSeconds(-20), now.AddSeconds(40), 2),
+        new(JenkinsRouteId, TunnelState.Failed, TunnelProblem.AuthenticationRequired, T("Anmeldung fehlgeschlagen – Passwort beim manuellen Verbinden eingeben.", "Authentication failed – enter the password when connecting manually."), now.AddMinutes(-5)),
     ];
 }

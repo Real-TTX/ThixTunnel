@@ -42,7 +42,7 @@ public static class AccessPolicy
     {
         if (IsConfigurationLocked)
         {
-            throw new BusinessException("Die Konfiguration wurde von einem Administrator gesperrt (Richtlinie LockConfiguration).");
+            throw new BusinessException(T("Die Konfiguration wurde von einem Administrator gesperrt (Richtlinie LockConfiguration).", "The configuration was locked by an administrator (policy LockConfiguration)."));
         }
     }
 
@@ -50,7 +50,7 @@ public static class AccessPolicy
     {
         if (IsNetworkBindingDenied && !IsLoopback(localAddress))
         {
-            throw new BusinessException("Nur Loopback-Adressen sind erlaubt (Richtlinie DenyNetworkBinding).", nameof(TunnelRoute.LocalAddress));
+            throw new BusinessException(T("Nur Loopback-Adressen sind erlaubt (Richtlinie DenyNetworkBinding).", "Only loopback addresses are allowed (policy DenyNetworkBinding)."), nameof(TunnelRoute.LocalAddress));
         }
     }
 
@@ -58,7 +58,7 @@ public static class AccessPolicy
     {
         if (AreUpdatesDisabled)
         {
-            throw new BusinessException("Updates wurden von einem Administrator deaktiviert (Richtlinie DisableUpdates).");
+            throw new BusinessException(T("Updates wurden von einem Administrator deaktiviert (Richtlinie DisableUpdates).", "Updates were disabled by an administrator (policy DisableUpdates)."));
         }
     }
 

@@ -47,7 +47,7 @@ internal static class ThixTunnelSetup
                                                   or System.Runtime.InteropServices.COMException or System.Security.SecurityException)
             {
                 Log.Error(isUninstall ? "Uninstall failed" : "Setup failed", exception);
-                throw new InvalidOperationException($"{exception.Message}\n\nDetails stehen im Protokoll ({AppPaths.LogDirectory}).", exception);
+                throw new InvalidOperationException(F("{0}\n\nDetails stehen im Protokoll ({1}).", "{0}\n\nDetails are in the log ({1}).", exception.Message, AppPaths.LogDirectory), exception);
             }
         });
 
@@ -76,35 +76,41 @@ internal static class ThixTunnelSetup
         {
             MatSetupMode.Uninstall =>
             [
-                MatSetupStep.Uninstall("Programm, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Laufende Tunnel werden getrennt."),
+                MatSetupStep.Uninstall(T("Programm, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Laufende Tunnel werden getrennt.",
+                    "The program, the Start menu entry, the desktop shortcut and the autostart will be removed. Running tunnels will be disconnected.")),
             ],
             MatSetupMode.Update =>
             [
-                MatSetupStep.Welcome(string.Empty, Note("Ein laufendes ThixTunnel wird beendet; aktive Tunnel werden danach wieder verbunden. Profile, Verbindungen und Einstellungen bleiben erhalten.")),
+                MatSetupStep.Welcome(string.Empty, Note(T("Ein laufendes ThixTunnel wird beendet; aktive Tunnel werden danach wieder verbunden. Profile, Verbindungen und Einstellungen bleiben erhalten.",
+                    "A running ThixTunnel will be closed; active tunnels will be connected again afterwards. Profiles, connections and settings are kept."))),
             ],
             _ =>
             [
                 // SETUP-03: for the user, without administrator rights, and where to. The folder on a line of its own: wrapped
                 // inside a sentence the path breaks after "C:".
                 MatSetupStep.Welcome(
-                    "ThixTunnel verwaltet SSH-Tunnel: SSH-Profile, mehrere Hops und lokale Portweiterleitungen, automatisch verbunden und nach Abbrüchen erneut. Es läuft im Infobereich der Taskleiste.",
-                    Notes(hasSsh, $"Wird für dein Benutzerkonto installiert – ohne Administratorrechte – nach\n{programFolder}")),
+                    T("ThixTunnel verwaltet SSH-Tunnel: SSH-Profile, mehrere Hops und lokale Portweiterleitungen, automatisch verbunden und nach Abbrüchen erneut. Es läuft im Infobereich der Taskleiste.",
+                        "ThixTunnel manages SSH tunnels: SSH profiles, several hops and local port forwarding, connected automatically and again after interruptions. It runs in the notification area of the taskbar."),
+                    Notes(hasSsh, F("Wird für dein Benutzerkonto installiert – ohne Administratorrechte – nach\n{0}",
+                        "Installed for your user account – without administrator rights – to\n{0}", programFolder))),
                 MatSetupStep.WithOptions(null, [.. Options()]),
             ],
         };
 
         var finish = isUninstall
             ? MatSetupStep.Finish(UninstalledText(deleteData: false), offersStart: false)
-            : MatSetupStep.Finish($"ThixTunnel {AppInfo.Version} ist installiert. Du findest es im Startmenü und im Infobereich der Taskleiste.");
+            : MatSetupStep.Finish(F("ThixTunnel {0} ist installiert. Du findest es im Startmenü und im Infobereich der Taskleiste.",
+                "ThixTunnel {0} is installed. You will find it in the Start menu and in the notification area of the taskbar.", AppInfo.Version));
         var version = isUninstall ? installedVersion ?? AppInfo.Version : AppInfo.Version;
         return new MatSetupWindow(new MatSetup(AppInfo.ProductName, version, AppInfo.Channel, mode, steps, work)
         {
             Logo = Ui.Logo,
             WordMark = WordMark(),
-            InstalledVersion = installedVersion ?? "eine ältere Version",
+            InstalledVersion = installedVersion ?? T("eine ältere Version", "an older version"),
             Finish = finish,
-            DeleteDataText = "Auch meine Profile und Verbindungen löschen",
-            DeleteDataDescription = "SSH-Profile, Verbindungen, Einstellungen und die von ThixTunnel angelegten Schlüssel auf diesem Computer. Ohne Haken bleiben sie für eine spätere Installation erhalten.",
+            DeleteDataText = T("Auch meine Profile und Verbindungen löschen", "Also delete my profiles and connections"),
+            DeleteDataDescription = T("SSH-Profile, Verbindungen, Einstellungen und die von ThixTunnel angelegten Schlüssel auf diesem Computer. Ohne Haken bleiben sie für eine spätere Installation erhalten.",
+                "SSH profiles, connections, settings and the keys ThixTunnel created on this computer. Unchecked, they are kept for a later installation."),
         });
     }
 
@@ -117,7 +123,8 @@ internal static class ThixTunnelSetup
         var config = InstallerOptions.Config;
         if (config.Autostart is { } autostart)
         {
-            yield return MatSetupOption.Autostart("Im Infobereich, ohne Fenster; Verbindungen mit Auto-Verbindung werden aufgebaut") with { IsOn = autostart.Default };
+            yield return MatSetupOption.Autostart(T("Im Infobereich, ohne Fenster; Verbindungen mit Auto-Verbindung werden aufgebaut",
+                "In the notification area, without a window; connections with auto-connect are established")) with { IsOn = autostart.Default };
         }
 
         if (config.MinimizeToTray is { } tray)
@@ -127,17 +134,18 @@ internal static class ThixTunnelSetup
 
         if (config.DesktopShortcut is { } shortcut)
         {
-            yield return MatSetupOption.DesktopShortcut("Ein Startmenü-Eintrag wird immer angelegt") with { IsOn = shortcut.Default };
+            yield return MatSetupOption.DesktopShortcut(T("Ein Startmenü-Eintrag wird immer angelegt", "A Start menu entry is always created")) with { IsOn = shortcut.Default };
         }
 
         if (config.AutomaticUpdates is { } updates)
         {
-            yield return MatSetupOption.AutomaticUpdates("Neue Versionen ohne Rückfrage; aktive Tunnel werden danach wieder verbunden") with { IsOn = updates.Default };
+            yield return MatSetupOption.AutomaticUpdates(T("Neue Versionen ohne Rückfrage; aktive Tunnel werden danach wieder verbunden",
+                "New versions without asking; active tunnels are connected again afterwards")) with { IsOn = updates.Default };
         }
 
         foreach (var type in config.FileTypes)
         {
-            yield return new MatSetupOption(FileTypeKey + type.Extension, $"{type.Extension}-Dateien mit ThixTunnel öffnen", type.Name, type.Default);
+            yield return new MatSetupOption(FileTypeKey + type.Extension, F("{0}-Dateien mit ThixTunnel öffnen", "Open {0} files with ThixTunnel", type.Extension), type.Name, type.Default);
         }
     }
 
@@ -169,7 +177,8 @@ internal static class ThixTunnelSetup
         if (!hasSsh)
         {
             var warning = new InfoBar { Margin = new Avalonia.Thickness(0) };
-            warning.Show("Der Windows-OpenSSH-Client (ssh.exe) fehlt. ThixTunnel braucht ihn: Einstellungen › System › Optionale Features › „OpenSSH-Client“.", InfoSeverity.Warning);
+            warning.Show(T("Der Windows-OpenSSH-Client (ssh.exe) fehlt. ThixTunnel braucht ihn: Einstellungen › System › Optionale Features › „OpenSSH-Client“.",
+                "The Windows OpenSSH client (ssh.exe) is missing. ThixTunnel needs it: Settings › System › Optional features › “OpenSSH Client”."), InfoSeverity.Warning);
             notes.Children.Add(warning);
         }
 
@@ -185,5 +194,7 @@ internal static class ThixTunnelSetup
     }
 
     private static string UninstalledText(bool deleteData) =>
-        deleteData ? "Programm, Profile und Verbindungen wurden entfernt." : "Das Programm wurde entfernt. Deine Profile und Verbindungen bleiben erhalten.";
+        deleteData
+            ? T("Programm, Profile und Verbindungen wurden entfernt.", "The program, profiles and connections were removed.")
+            : T("Das Programm wurde entfernt. Deine Profile und Verbindungen bleiben erhalten.", "The program was removed. Your profiles and connections are kept.");
 }

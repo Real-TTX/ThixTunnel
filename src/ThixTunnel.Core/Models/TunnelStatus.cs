@@ -38,7 +38,7 @@ public sealed record TunnelStatus(
     int Attempt = 0)
 {
     public static TunnelStatus Idle(Guid routeId) =>
-        new(routeId, TunnelState.Disconnected, TunnelProblem.None, "Getrennt", DateTimeOffset.Now);
+        new(routeId, TunnelState.Disconnected, TunnelProblem.None, T("Getrennt", "Disconnected"), DateTimeOffset.Now);
 
     public bool IsActive => State is TunnelState.Connecting or TunnelState.Connected or TunnelState.WaitingForRetry;
 }

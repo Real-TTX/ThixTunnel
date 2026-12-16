@@ -50,15 +50,15 @@ internal static class SshErrorClassifier
 
     public static string Describe(TunnelProblem problem) => problem switch
     {
-        TunnelProblem.AuthenticationRequired => "Anmeldung fehlgeschlagen – Schlüssel, Agent oder Passwort prüfen",
-        TunnelProblem.HostKeyUnknown => "Unbekannter Hostschlüssel – einmal manuell verbinden und bestätigen",
-        TunnelProblem.HostKeyChanged => "Hostschlüssel geändert – Verbindung aus Sicherheitsgründen abgelehnt",
-        TunnelProblem.HostUnreachable => "Server nicht erreichbar",
-        TunnelProblem.LocalPortInUse => "Lokaler Port ist bereits belegt",
-        TunnelProblem.ForwardingRefused => "Server erlaubt keine Portweiterleitung",
-        TunnelProblem.SshNotFound => "ssh nicht gefunden – OpenSSH-Client installieren",
-        TunnelProblem.ConnectionLost => "Verbindung unterbrochen",
-        TunnelProblem.Unknown => "Verbindung beendet",
+        TunnelProblem.AuthenticationRequired => T("Anmeldung fehlgeschlagen – Schlüssel, Agent oder Passwort prüfen", "Authentication failed – check the key, agent or password"),
+        TunnelProblem.HostKeyUnknown => T("Unbekannter Hostschlüssel – einmal manuell verbinden und bestätigen", "Unknown host key – connect manually once and confirm it"),
+        TunnelProblem.HostKeyChanged => T("Hostschlüssel geändert – Verbindung aus Sicherheitsgründen abgelehnt", "Host key changed – connection refused for security reasons"),
+        TunnelProblem.HostUnreachable => T("Server nicht erreichbar", "Server not reachable"),
+        TunnelProblem.LocalPortInUse => T("Lokaler Port ist bereits belegt", "Local port is already in use"),
+        TunnelProblem.ForwardingRefused => T("Server erlaubt keine Portweiterleitung", "Server does not allow port forwarding"),
+        TunnelProblem.SshNotFound => T("ssh nicht gefunden – OpenSSH-Client installieren", "ssh not found – install the OpenSSH client"),
+        TunnelProblem.ConnectionLost => T("Verbindung unterbrochen", "Connection lost"),
+        TunnelProblem.Unknown => T("Verbindung beendet", "Connection ended"),
         _ => "",
     };
 

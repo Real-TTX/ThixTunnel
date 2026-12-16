@@ -10,12 +10,12 @@ internal static class InputRules
         var text = (value ?? "").Trim();
         if (text.Length == 0)
         {
-            throw new BusinessException($"{label} ist erforderlich.", field);
+            throw new BusinessException(F("{0} ist erforderlich.", "{0} is required.", label), field);
         }
 
         if (text.Length > maximumLength)
         {
-            throw new BusinessException($"{label} darf höchstens {maximumLength} Zeichen lang sein.", field);
+            throw new BusinessException(F("{0} darf höchstens {1} Zeichen lang sein.", "{0} can be at most {1} characters long.", label, maximumLength), field);
         }
 
         return text;
@@ -27,7 +27,7 @@ internal static class InputRules
         var text = RequireText(value, field, label, 253);
         if (text.StartsWith('-') || text.Any(character => char.IsWhiteSpace(character) || character is '"' or '\'' or '#' or ',' or '%'))
         {
-            throw new BusinessException($"{label} enthält ungültige Zeichen.", field);
+            throw new BusinessException(F("{0} enthält ungültige Zeichen.", "{0} contains invalid characters.", label), field);
         }
 
         return text;
@@ -37,7 +37,7 @@ internal static class InputRules
     {
         if (value is < 1 or > 65535)
         {
-            throw new BusinessException($"{label} muss zwischen 1 und 65535 liegen.", field);
+            throw new BusinessException(F("{0} muss zwischen 1 und 65535 liegen.", "{0} must be between 1 and 65535.", label), field);
         }
 
         return value;

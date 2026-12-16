@@ -51,11 +51,11 @@ public sealed class EntityList : StackPanel
     /// <param name="emptyText">Shown when no row is there.</param>
     /// <param name="showOpenButton">A chevron at the right of every row (lists whose rows open an edit page).</param>
     /// <param name="openName">What opening does ("bearbeiten"): the name of the chevron for screen readers.</param>
-    public EntityList(string emptyText, bool showOpenButton = true, string openName = "öffnen")
+    public EntityList(string emptyText, bool showOpenButton = true, string? openName = null)
     {
         Spacing = 8;
         _showOpenButton = showOpenButton;
-        _openName = openName;
+        _openName = openName ?? T("öffnen", "open");
         _list = new ListBox { SelectionMode = SelectionMode.Single }.Themed("MatList");
         _list.Use(ItemsControl.ItemContainerThemeProperty, "MatCardRow");
         _empty = new TextBlock { Text = emptyText, Margin = new Thickness(4, 16), TextWrapping = TextWrapping.Wrap }.Themed("MatText.Muted");
@@ -112,7 +112,9 @@ public sealed class EntityList : StackPanel
         _empty.IsVisible = rows.Count == 0;
         _list.IsVisible = rows.Count > 0;
         _count.IsVisible = total > 0;
-        _count.Text = rows.Count == total ? $"{total} {(total == 1 ? "Eintrag" : "Einträge")}" : $"{rows.Count} von {total} Einträgen";
+        _count.Text = rows.Count == total
+            ? total == 1 ? T("1 Eintrag", "1 entry") : F("{0} Einträge", "{0} entries", total)
+            : F("{0} von {1} Einträgen", "{0} of {1} entries", rows.Count, total);
         var index = selected is null ? -1 : rows.ToList().FindIndex(row => row.Id == selected);
         _list.SelectedIndex = index >= 0 ? index : rows.Count > 0 ? 0 : -1;
     }
@@ -217,8 +219,10 @@ public sealed class EntityList : StackPanel
         if (_showOpenButton)
         {
             var open = new Button { Content = new MatIcon { Icon = "chevron-right", Size = 16 }, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Themed("MatButton.Icon");
-            AutomationProperties.SetName(open, $"{row.Title} {_openName}");
-            Avalonia.Controls.ToolTip.SetTip(open, char.ToUpperInvariant(_openName[0]) + _openName[1..]);
+            // "Jenkins bearbeiten" / "Edit Jenkins"
+            var openWord = char.ToUpperInvariant(_openName[0]) + _openName[1..];
+            AutomationProperties.SetName(open, F("{0} {1}", "{2} {0}", row.Title, _openName, openWord));
+            Avalonia.Controls.ToolTip.SetTip(open, openWord);
             open.Click += (_, _) => Opened?.Invoke(this, row.Id);
             Grid.SetColumn(open, 3);
             grid.Children.Add(open);

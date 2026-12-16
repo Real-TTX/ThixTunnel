@@ -170,10 +170,10 @@ internal static class Snapshot
                 return;
             }
 
-            run.Progress.Report(new MatSetupReport($"Installiere ThixTunnel nach {ProgramFolder}", MatSetupStepState.Done));
-            run.Progress.Report(new MatSetupReport("Programmdatei kopiert", MatSetupStepState.Done));
-            run.Progress.Report(new MatSetupReport("Startmenü-Eintrag angelegt", MatSetupStepState.Done));
-            run.Progress.Report(new MatSetupReport("Autostart bei der Windows-Anmeldung eingerichtet", MatSetupStepState.Running, 65));
+            run.Progress.Report(new MatSetupReport(F("Installiere ThixTunnel nach {0}", "Installing ThixTunnel to {0}", ProgramFolder), MatSetupStepState.Done));
+            run.Progress.Report(new MatSetupReport(T("Programmdatei kopiert", "Program file copied"), MatSetupStepState.Done));
+            run.Progress.Report(new MatSetupReport(T("Startmenü-Eintrag angelegt", "Start menu entry created"), MatSetupStepState.Done));
+            run.Progress.Report(new MatSetupReport(T("Autostart bei der Windows-Anmeldung eingerichtet", "Autostart at Windows sign-in set up"), MatSetupStepState.Running, 65));
             await hold.Task;
         });
         window.Show();
@@ -254,15 +254,17 @@ internal static class Snapshot
     private static void RenderDialogs(string folder, string theme, SnapshotReport report)
     {
         var info = App.Instance.CreateInfo();
+        // the labels are the pairs of App.CreateInfo
+        var dataFolderLabel = T("Datenordner", "Data folder");
         var facts = info.Facts
-            .Select(fact => fact.Label switch
-            {
-                "ssh" => fact with { Value = OperatingSystem.IsMacOS() ? "/usr/bin/ssh" : @"C:\Windows\System32\OpenSSH\ssh.exe" },
-                "Datenordner" => fact with { Value = OperatingSystem.IsMacOS() ? "/Users/anna/Library/Application Support/ThixTunnel" : DataFolder },
-                _ => fact,
-            })
+            .Select(fact => fact.Label == "ssh"
+                ? fact with { Value = OperatingSystem.IsMacOS() ? "/usr/bin/ssh" : @"C:\Windows\System32\OpenSSH\ssh.exe" }
+                : fact.Label == dataFolderLabel
+                    ? fact with { Value = OperatingSystem.IsMacOS() ? "/Users/anna/Library/Application Support/ThixTunnel" : DataFolder }
+                    : fact)
             .ToList();
-        var infoWindow = new MatInfoWindow(info with { Facts = facts, Sentence = "Verbunden seit 13:50 Uhr." });
+        var connectedSince = new DateTime(2026, 11, 12, 13, 50, 0, DateTimeKind.Local);
+        var infoWindow = new MatInfoWindow(info with { Facts = facts, Sentence = F("Verbunden seit {0:HH:mm} Uhr.", "Connected since {0:t}.", connectedSince) });
         infoWindow.Show();
         Settle(infoWindow, waitLonger: true);
         Save(infoWindow, folder, $"info-{theme}.png", report);
@@ -283,7 +285,8 @@ internal static class Snapshot
         Save(hostKey, folder, $"askpass-hostkey-{theme}.png", report);
         hostKey.Close();
 
-        var toast = MatNotification.Show("Jenkins: Verbindung fehlgeschlagen", "Anmeldung fehlgeschlagen – Passwort beim manuellen Verbinden eingeben.", isWarning: true);
+        var toast = MatNotification.Show(F("{0}: Verbindung fehlgeschlagen", "{0}: Connection failed", "Jenkins"),
+            T("Anmeldung fehlgeschlagen – Passwort beim manuellen Verbinden eingeben.", "Authentication failed – enter the password when connecting manually."), isWarning: true);
         Settle(toast);
         Save(toast, folder, $"toast-{theme}.png", report);
         toast.Close();
