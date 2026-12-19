@@ -152,9 +152,8 @@ Development builds are never a setup; a run with its own `THIXTUNNEL_DATA_DIR` i
   release `0.2.42-20261117` (main), nightly `nightly-43-20261104` (dev), local `local-20261104` (everything else).
 - Branches: `main` = release, `dev` = nightly. Commits are authored by Matthias Schmoldt only – no co-author trailers, no other names.
 - `.github/workflows/build.yml`: job `version` (one version for the run), `windows` (windows-latest: build, test without E2E, publish
-  win-x64 single file = ThixTunnelSetup.exe), `macos` (macos-latest: build, test, publish osx-arm64 + osx-x64,
+  win-x64 single file = ThixTunnelSetup.exe), `macos` (Mac mini, pull requests macos-latest: build, test, publish osx-arm64 + osx-x64,
   `scripts/package-macos.sh` → ThixTunnel-macOS-<arch>.dmg/.zip), `publish` (manifest `thixtunnel-update.json`: version, channel,
   buildNumber, setup + sha256 for Windows, `packages` per platform, `installer` = src/ThixTunnel.Core/installer.json). Push to main/dev uploads the packages, then the manifest, to the
   rolling release `release-channel` / `nightly-channel`; main also creates `v<version>` with setup and both dmgs. `publish` needs
-  only a green Windows job: when GitHub has no macOS runner ("not acquired … capacity") the release goes out for Windows and the
-  manifest names only the macOS packages that were built. Manual runs (workflow_dispatch) on main/dev publish too.
+  a green Windows and a green macOS job: no release without the macOS packages. Manual runs (workflow_dispatch) on main/dev publish too.

@@ -143,12 +143,10 @@ jobs:
           path: artifacts/
           retention-days: 2
 
-  # Windows is the must; macOS joins when its job succeeded. GitHub's macOS runners are sometimes not available at all ("not
-  # acquired by Runner … capacity"): then the release goes out for Windows and the manifest names no macOS package (installed
-  # Macs keep their version until the next build that has one).
+  # Windows and macOS are both a must: a release always has the packages of both. When the macOS job (Mac mini) fails or never
+  # runs, nothing is published until the run is repeated ("Re-run failed jobs").
   publish:
     needs: [version, windows, macos]
-    if: always() && needs.version.result == 'success' && needs.windows.result == 'success'
     runs-on: ubuntu-latest
     steps:
       # installer.json: the install options (SETUP-08) go into the manifest as "installer" (MatLauncher, ThixInstall)
@@ -173,10 +171,8 @@ jobs:
           sha() { sha256sum "$1" | cut -d' ' -f1; }
           mac=""
           for rid in arm64 x64; do
-            if [ -f "ThixTunnel-macOS-${rid}.zip" ]; then
-              mac="${mac},
+            mac="${mac},
               \"osx-${rid}\": { \"file\": \"ThixTunnel-macOS-${rid}.zip\", \"sha256\": \"$(sha "ThixTunnel-macOS-${rid}.zip")\" }"
-            fi
           done
           cat > thixtunnel-update.json <<JSON
           {
@@ -212,7 +208,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
           channel="${{ needs.version.outputs.channel }}"
           version="${{ needs.version.outputs.version }}"
           tag="${channel}-channel"
@@ -239,9 +234,7 @@ jobs:
           files=("ThixTunnelSetup-${version}.exe")
           cp ThixTunnelSetup.exe "ThixTunnelSetup-${version}.exe"
           for arch in arm64 x64; do
-            if [ -f "ThixTunnel-macOS-${arch}.dmg" ]; then
-              cp "ThixTunnel-macOS-${arch}.dmg" "ThixTunnel-${version}-macOS-${arch}.dmg"
-              files+=("ThixTunnel-${version}-macOS-${arch}.dmg")
-            fi
+            cp "ThixTunnel-macOS-${arch}.dmg" "ThixTunnel-${version}-macOS-${arch}.dmg"
+            files+=("ThixTunnel-${version}-macOS-${arch}.dmg")
           done
           gh release create "v${version}" --target "$GITHUB_SHA" --title "ThixTunnel ${version}" --generate-notes "${files[@]}"
