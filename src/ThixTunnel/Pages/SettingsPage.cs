@@ -234,7 +234,18 @@ public sealed class SettingsPage : UserControl, IRefreshable
         options.Children.Add(Ui.Row(T("Updates automatisch installieren", "Install updates automatically"),
             T("Voll-automatisches Update: ThixTunnel installiert neue Versionen selbst und startet neu. Aktive Tunnel werden danach wieder verbunden.", "Fully automatic update: ThixTunnel installs new versions itself and restarts. Active tunnels are reconnected afterwards."), _installAutomatically, last: true));
 
-        return new StackPanel { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left, Children = { Ui.Card(installed), options } };
+        // an app MatLauncher installed: its updates come from there (MatLauncher docs/MANAGED-APPS.md, LauncherLink)
+        var managed = new StackPanel();
+        managed.Children.Add(Ui.Text(T("Updates kommen über den MatLauncher", "Updates come through MatLauncher"), "MatText.SectionTitle"));
+        var managedText = Ui.Text(T("Der MatLauncher hat diese App installiert und hält sie aktuell. Er spielt ein Update ein, sobald die App geschlossen ist.",
+            "MatLauncher installed this app and keeps it up to date. It installs an update as soon as the app is closed."), "MatText.Muted");
+        managedText.Margin = new Thickness(0, 4, 0, 10);
+        managed.Children.Add(managedText);
+        managed.Children.Add(new ActionBar { Children = { Ui.Button("external", T("Im MatLauncher öffnen", "Open in MatLauncher"), click: () => LauncherLink.ShowInLauncher()) } });
+        var managedCard = Ui.Card(managed);
+        managedCard.IsVisible = LauncherLink.IsManaged;
+
+        return new StackPanel { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Left, Children = { managedCard, Ui.Card(installed), options } };
     }
 
     private Control AdvancedContent()
