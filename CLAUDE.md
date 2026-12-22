@@ -13,7 +13,7 @@ Code, comments and identifiers: English.
 Tray-Standard (entschieden 13.12.2026): "Anwendung ins Tray minimieren" on and the autostart on (the tunnels run in the
 background); a settings.json without the value keeps the default (no migration).
 
-Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.6.1** (the desktop toolkit of MatDesign,
+Stack: **.NET 10** (`net10.0`, one code base), C#, **Avalonia 11.3** with **MatDesktop 0.6.2** (the desktop toolkit of MatDesign,
 copied into `src/ThixTunnel/MatDesktop/`: Fluent underneath, MatUi's tokens, light and dark, the "Apple-like" flat look), xUnit,
 the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The desktop app follows MatDesign's rules DESK, TRAY and SETUP
 (`docs/DESKTOP.md` in MatDesign; MatDesktop and its README are on MatDesign's branch `dev`).
