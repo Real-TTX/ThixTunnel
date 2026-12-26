@@ -8,6 +8,7 @@ namespace ThixTunnel.Tests;
 /// The rolling release of a channel puts every build under the same address: an update whose manifest an earlier check read downloads the
 /// build of now instead of failing with "Prüfsumme stimmt nicht" until the next check.
 /// </summary>
+[Collection(SharedStateCollection.Name)]
 public sealed class UpdateChannelTests
 {
     [Fact]
