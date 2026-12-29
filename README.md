@@ -2,7 +2,7 @@
   <img src="branding/logo-full.svg" alt="ThixTunnel" width="440">
 </p>
 
-**SSH-Profile, mehrere Hops und lokale Portweiterleitungen als Tray-App für Windows und macOS.**
+**SSH-Profile, mehrere Hops und lokale Portweiterleitungen als Tray-App für Windows, macOS und Linux.**
 
 ThixTunnel bündelt wiederkehrende SSH-Tunnel in einer kleinen Anwendung für Windows und macOS – eine Codebasis, dasselbe Programm. Ein **SSH-Profil** beschreibt die Anmeldung an einem Server; eine **Verbindung** reiht Profile in fester Reihenfolge auf (Sprungserver → … → Zielserver) und macht einen entfernten Dienst über einen lokalen Port erreichbar. Unter der Haube arbeitet der OpenSSH-Client des Systems – im Kern `ssh -N -J … -L …`.
 
@@ -105,6 +105,8 @@ minimieren“ an, keine Desktop-Verknüpfung), bei einem Update bleibt es, wie e
 Eine installierte Version prüft nur ihren eigenen Kanal und lädt nur das Paket ihrer Plattform. Benutzerdaten bleiben bei Updates erhalten.
 
 Voraussetzung ist ein **OpenSSH-Client**: unter Windows der Windows-OpenSSH-Client (`C:\Windows\System32\OpenSSH\ssh.exe`, optionales Windows-Feature), unter macOS das mitgelieferte `/usr/bin/ssh`. Auf Sprungservern muss TCP-Weiterleitung erlaubt sein (`AllowTcpForwarding`, meist Standard).
+
+- **Linux** (x64): `ThixTunnel-linux-x64.tar.gz` entpacken und `./install.sh` starten – ohne Root-Rechte; `./install.sh --remove` entfernt es wieder.
 
 ## Entwicklung
 
