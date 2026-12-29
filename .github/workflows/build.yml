@@ -317,3 +317,4 @@ jobs:
             files+=("ThixTunnel-${version}-macOS-${arch}.dmg")
           done
           gh release create "v${version}" --target "$GITHUB_SHA" --title "ThixTunnel ${version}" --generate-notes "${files[@]}"
+          gh release upload "v${version}" *-linux-x64.tar.gz
