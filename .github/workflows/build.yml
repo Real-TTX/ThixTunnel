@@ -151,10 +151,57 @@ jobs:
           path: artifacts/
           retention-days: 2
 
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        run: dotnet restore ThixTunnel.slnx
+
+      - name: Build
+        run: dotnet build ThixTunnel.slnx -c Release --no-restore ${{ needs.version.outputs.props }}
+
+      # The same unit and business layer tests as on Windows, here against macOS paths, LaunchAgent and /usr/bin/ssh.
+      - name: Test
+        run: dotnet test ThixTunnel.slnx -c Release --no-build --filter "Category!=E2E" --logger GitHubActions
+
+      - name: Publish and package (x64)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet publish src/ThixTunnel/ThixTunnel.csproj -c Release -r linux-x64 --self-contained -o publish/linux-x64 ${{ needs.version.outputs.props }}
+          bash scripts/package-linux.sh publish/linux-x64 linux-x64 "${{ needs.version.outputs.version }}" artifacts
+
+      # installs the package in an empty home folder, starts the app on a virtual screen and removes it again
+      - name: Install, start and remove
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb dbus-x11 x11-utils imagemagick desktop-file-utils libsecret-1-0 > /dev/null
+          bash scripts/smoke-linux.sh "$(ls artifacts/*-linux-x64.tar.gz)" screenshots/start
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: artifacts/
+          retention-days: 2
+
   # Windows and macOS are both a must: a release always has the packages of both. When the macOS job (Mac mini) fails or never
   # runs, nothing is published until the run is repeated ("Re-run failed jobs").
   publish:
-    needs: [version, windows, macos]
+    needs: [version, windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # the releases of the update channels
@@ -203,6 +250,17 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('thixtunnel-update.json','utf8'))"
           ls -l
 
+      - name: Add the Linux package to the manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          package=$(ls *-linux-x64.tar.gz)
+          for manifest in *-update.json; do
+            jq --arg file "$package" --arg sha "$(sha256sum "$package" | cut -d' ' -f1)" '.packages["linux-x64"] = { file: $file, sha256: $sha }' "$manifest" > manifest.tmp
+            mv manifest.tmp "$manifest"
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: ThixTunnel-${{ needs.version.outputs.version }}
@@ -227,7 +285,7 @@ jobs:
             gh release create "$tag" --target "$GITHUB_SHA" --title "$title" $prerelease \
               --notes "Neuester Build des Kanals ${channel}. Windows: ThixTunnelSetup.exe installiert oder aktualisiert ThixTunnel. macOS: ThixTunnel-macOS-arm64.dmg (Apple Silicon) bzw. -x64.dmg (Intel) öffnen und ThixTunnel in „Programme“ ziehen. Installierte Versionen aktualisieren sich von hier aus selbst."
           fi
-          gh release upload "$tag" artifacts/ThixTunnelSetup.exe artifacts/ThixTunnel-macOS-*.zip artifacts/ThixTunnel-macOS-*.dmg --clobber
+          gh release upload "$tag" artifacts/ThixTunnelSetup.exe artifacts/ThixTunnel-macOS-*.zip artifacts/ThixTunnel-macOS-*.dmg artifacts/*-linux-x64.tar.gz --clobber
           gh release upload "$tag" artifacts/thixtunnel-update.json --clobber
           gh release edit "$tag" --title "$title – $version"
           echo "Published $version to $tag"
