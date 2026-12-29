@@ -242,7 +242,7 @@ internal static class Snapshot
         about.SystemText.Text = OperatingSystem.IsMacOS()
             ? $"macOS 15.5 ({UpdateService.PlatformKey}), .NET 10.0.0"
             : $"Microsoft Windows 10.0.26100 ({UpdateService.PlatformKey}), .NET 10.0.0";
-        about.SshText.Text = Ui.Breakable(OperatingSystem.IsMacOS() ? "/usr/bin/ssh" : @"C:\Windows\System32\OpenSSH\ssh.exe");
+        about.SshText.Text = Ui.Breakable(!OperatingSystem.IsWindows() ? "/usr/bin/ssh" : @"C:\Windows\System32\OpenSSH\ssh.exe");
         about.DataText.Text = Ui.Breakable(OperatingSystem.IsMacOS() ? "/Users/anna/Library/Application Support/ThixTunnel" : DataFolder);
         Settle(window);
         Save(window, folder, $"main-about-{theme}.png", report);
@@ -258,7 +258,7 @@ internal static class Snapshot
         var dataFolderLabel = T("Datenordner", "Data folder");
         var facts = info.Facts
             .Select(fact => fact.Label == "ssh"
-                ? fact with { Value = OperatingSystem.IsMacOS() ? "/usr/bin/ssh" : @"C:\Windows\System32\OpenSSH\ssh.exe" }
+                ? fact with { Value = !OperatingSystem.IsWindows() ? "/usr/bin/ssh" : @"C:\Windows\System32\OpenSSH\ssh.exe" }
                 : fact.Label == dataFolderLabel
                     ? fact with { Value = OperatingSystem.IsMacOS() ? "/Users/anna/Library/Application Support/ThixTunnel" : DataFolder }
                     : fact)
