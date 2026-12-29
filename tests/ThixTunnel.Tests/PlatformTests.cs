@@ -63,6 +63,8 @@ public sealed class PlatformTests : IDisposable
     [Theory]
     [InlineData("ThixTunnelSetup.exe", true)]
     [InlineData("ThixTunnel-macOS-arm64.zip", true)]
+    [InlineData("ThixTunnel-linux-x64.tar.gz", true)]
+    [InlineData("../ThixTunnel-linux-x64.tar.gz", false)]
     [InlineData("../ThixTunnel.zip", false)]
     [InlineData("updates/ThixTunnel.zip", false)]
     [InlineData("install.sh", false)]
