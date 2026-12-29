@@ -4,7 +4,7 @@ Guidance for working in this repository. Keep it in sync with the code: update i
 
 ## What ThixTunnel is
 
-A tray / menu bar application for **Windows and macOS** around `ssh -N -J … -L …`: SSH profiles (one server each), tunnel routes
+A tray / menu bar application for **Windows, macOS and Linux** around `ssh -N -J … -L …`: SSH profiles (one server each), tunnel routes
 (ordered hops + one local TCP forwarding), connect/disconnect with status, automatic connection and reconnection, tray, autostart,
 setup (Windows) / app bundle (macOS), OTA updates. Concept and acceptance criteria: `docs/konzept.md`. UI in **German and English**
 (MatDesign docs/LANGUAGES.md): the system decides, the setting Sprache/Language (Einstellungen › Allgemein) overrides it at the next start.
@@ -53,6 +53,11 @@ the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The deskto
 - `scripts/build-icons.ps1` (`powershell -ExecutionPolicy Bypass -File …`) renders `src/ThixTunnel/Assets/thixtunnel.ico`, `logo-256.png`,
   the tray marks `tray-windows.png` (64 px, small design) and `tray-macos.png` (template image) and `branding/png/*` from the logo geometry;
   `scripts/package-macos.sh` builds `ThixTunnel.app` (Info.plist, icns, ad-hoc signature), the update zip and the dmg.
+- **Linux** (x86-64): `scripts/package-linux.sh` builds `ThixTunnel-linux-x64.tar.gz` with its `install.sh` (no root,
+  `~/.local/opt/ThixTunnel`; the app's own values in `scripts/linux-app.conf`), `scripts/smoke-linux.sh` installs and starts it on
+  an empty desktop in the CI job `linux`. The three scripts and `LinuxApp.cs` are COPIES from MatLauncher (`tools/linux`; package,
+  places and limits: its docs/LINUX.md): never edit them here, change them there and run `node tools/linux/copy.mjs
+  ../ThixTunnel`.
 
 ## Map
 
@@ -87,7 +92,7 @@ src/ThixTunnel.Core  (net10.0, no UI; Windows-only parts behind OperatingSystem 
                      SshErrorClassifier, ProcessJob (Windows kill-on-close job object), NetworkProbe, SshExecutable, AskPassProtocol, Log,
                      SandboxScope (snapshots/UI tests: no policies, autostart entry in memory)
   Business/SampleData the sample profiles, connections and states of the snapshots and UI tests (own data folder only)
-src/ThixTunnel  (Avalonia app on MatDesktop, the same program on Windows and macOS)
+src/ThixTunnel  (Avalonia app on MatDesktop, the same program on Windows, macOS and Linux)
   Program.cs / App.axaml(.cs)  start-up: snapshot mode, askpass mode, setup mode (RunSetupIfRequested: InstallerOptions.Parse,
                      exit code 2 on a wrong argument; --configure on both systems; Windows: --uninstall [--quiet] / --quiet / --update
                      (restarts in the tray) / single-file exe outside the program folder), MatTheme with the accent #4338CA and the appearance setting, MatSingleInstance per
@@ -164,7 +169,7 @@ Development builds are never a setup; a run with its own `THIXTUNNEL_DATA_DIR` i
 - Branches: `main` = release, `dev` = nightly. Commits are authored by Matthias Schmoldt only – no co-author trailers, no other names.
 - `.github/workflows/build.yml`: job `version` (one version for the run), `windows` (windows-latest: build, test without E2E, publish
   win-x64 single file = ThixTunnelSetup.exe), `macos` (Mac mini, pull requests macos-latest: build, test, publish osx-arm64 + osx-x64,
-  `scripts/package-macos.sh` → ThixTunnel-macOS-<arch>.dmg/.zip), `publish` (manifest `thixtunnel-update.json`: version, channel,
+  `scripts/package-macos.sh` → ThixTunnel-macOS-<arch>.dmg/.zip), `linux` (ubuntu-latest: build, test, publish linux-x64, `package-linux.sh` → tar.gz, `smoke-linux.sh`), `publish` (manifest `thixtunnel-update.json`: version, channel,
   buildNumber, setup + sha256 for Windows, `packages` per platform, `installer` = src/ThixTunnel.Core/installer.json). Push to main/dev uploads the packages, then the manifest, to the
   rolling release `release-channel` / `nightly-channel`; main also creates `v<version>` with setup and both dmgs. `publish` needs
-  a green Windows and a green macOS job: no release without the macOS packages. Manual runs (workflow_dispatch) on main/dev publish too.
+  a green Windows, macOS and Linux job: no release without the packages of every system. Manual runs (workflow_dispatch) on main/dev publish too.
