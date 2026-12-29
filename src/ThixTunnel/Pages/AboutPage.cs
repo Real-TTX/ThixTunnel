@@ -43,7 +43,7 @@ public sealed class AboutPage : UserControl
         {
             VerticalAlignment = VerticalAlignment.Center,
             Spacing = 4,
-            Children = { wordMark, Ui.Text(T("SSH-Tunnel für Windows und macOS", "SSH tunnels for Windows and macOS"), "MatText.Muted"), VersionText },
+            Children = { wordMark, Ui.Text(T("SSH-Tunnel für Windows, macOS und Linux", "SSH tunnels for Windows, macOS and Linux"), "MatText.Muted"), VersionText },
         });
 
         var update = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
