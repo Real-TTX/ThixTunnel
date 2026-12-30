@@ -93,7 +93,8 @@ jobs:
 
       # The end-to-end tests need Docker SSH servers (scripts/e2e-docker.ps1) and are skipped here.
       - name: Test
-        run: dotnet test ThixTunnel.slnx -c Release --no-build --filter "Category!=E2E" --logger GitHubActions
+        timeout-minutes: 25
+        run: dotnet test ThixTunnel.slnx -c Release --no-build --filter "Category!=E2E" --logger GitHubActions --blame-hang-timeout 8m
 
       - name: Publish (win-x64, self-contained single file)
         run: dotnet publish src/ThixTunnel/ThixTunnel.csproj -c Release -r win-x64 -o publish ${{ needs.version.outputs.props }}
@@ -133,7 +134,8 @@ jobs:
 
       # The same unit and business layer tests as on Windows, here against macOS paths, LaunchAgent and /usr/bin/ssh.
       - name: Test
-        run: dotnet test ThixTunnel.slnx -c Release --no-build --filter "Category!=E2E" --logger GitHubActions
+        timeout-minutes: 25
+        run: dotnet test ThixTunnel.slnx -c Release --no-build --filter "Category!=E2E" --logger GitHubActions --blame-hang-timeout 8m
 
       - name: Publish and package (arm64 and x64)
         shell: bash
@@ -171,7 +173,8 @@ jobs:
 
       # The same unit and business layer tests as on Windows, here against macOS paths, LaunchAgent and /usr/bin/ssh.
       - name: Test
-        run: dotnet test ThixTunnel.slnx -c Release --no-build --filter "Category!=E2E" --logger GitHubActions
+        timeout-minutes: 25
+        run: dotnet test ThixTunnel.slnx -c Release --no-build --filter "Category!=E2E" --logger GitHubActions --blame-hang-timeout 8m
 
       - name: Publish and package (x64)
         if: ${{ !cancelled() }}
