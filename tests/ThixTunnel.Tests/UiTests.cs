@@ -4,26 +4,15 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
-using Avalonia.Threading;
 using MatDesktop;
 using ThixTunnel.Controls;
 using ThixTunnel.Core.Business;
 using ThixTunnel.Core.Infrastructure;
 using ThixTunnel.Core.Models;
 using ThixTunnel.Pages;
-
-[assembly: AvaloniaTestApplication(typeof(ThixTunnel.Tests.UiTestApp))]
+using static ThixTunnel.Tests.UiLoop;
 
 namespace ThixTunnel.Tests;
-
-/// <summary>The real app (App.axaml, MatDesktop's theme, the pages) rendered headless with Skia: real pixels, no screen needed.</summary>
-public static class UiTestApp
-{
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>()
-            .UseSkia()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
-}
 
 /// <summary>
 /// The main window on MatDesktop driven like a user would: the owner's rules of the UI (toolbar above the lists, actions below,
@@ -335,17 +324,6 @@ public sealed class UiTests
     {
         var button = root.GetLogicalDescendants().OfType<Button>().First(candidate => candidate.Content is IconLabel label && label.Text == text);
         button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-    }
-
-    private static void Settle(TopLevel topLevel)
-    {
-        for (var round = 0; round < 5; round++)
-        {
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        }
-
-        topLevel.UpdateLayout();
     }
 
     /// <summary>A data folder of its own with the sample setup, the autostart entry in memory, version 1.0.0.</summary>

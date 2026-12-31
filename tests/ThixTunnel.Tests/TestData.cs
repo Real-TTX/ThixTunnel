@@ -8,6 +8,7 @@ public sealed class TestData : IDisposable
 {
     public TestData()
     {
+        UiTestApp.BeginTest();
         Directory = Path.Combine(Path.GetTempPath(), "thixtunnel-tests", Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(Directory);
         AppPaths.UseDirectoryForTests(Directory);
@@ -19,6 +20,18 @@ public sealed class TestData : IDisposable
     public string Directory { get; }
 
     public void Dispose()
+    {
+        try
+        {
+            UiTestApp.CloseWindows();
+        }
+        finally
+        {
+            Restore();
+        }
+    }
+
+    private void Restore()
     {
         DataStore.Reset();
         AccessPolicy.UsePolicyReaderForTests(null);

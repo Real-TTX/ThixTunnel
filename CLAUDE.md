@@ -26,6 +26,11 @@ the system OpenSSH (Windows OpenSSH `ssh.exe`, macOS `/usr/bin/ssh`). The deskto
   real pages driven like a user would, the snapshot of every window). Each test gets its own data folder and LaunchAgents folder
   (`TestData`); UI tests also `SandboxScope` (no policy, autostart entry in memory) and `SampleData`. `[WindowsFact]` / `[MacFact]` run
   only on their system; CI runs the tests on both.
+- **UI tests** (`[AvaloniaFact]`) run on the UI thread, so the app goes on only when the test lets it: through `Settle`, `WaitUntil` and `RunFor` of
+  `UiLoop` (`using static ThixTunnel.Tests.UiLoop;`), never through a pump of their own. `Dispatcher.RunJobs` looks at the timers only after a job it
+  ran: in a window at rest no `DispatcherTimer` fired. `TestData` begins and ends every test: it waits until the app of the UI test before is gone, and
+  closes the windows a test left (`UiTestApp`; `UiTestAppTests` holds both). Every step that runs tests has `timeout-minutes` and `--blame-hang-timeout`
+  (`WorkflowTests`): a test that hangs is named and ends the job.
 - **Snapshots:** `ThixTunnel --snapshot docs/images [--language en]` draws every window headless (light and dark; German without `--language en`): `setup-*` (Windows),
   `main-{connections,folded,route-edit,profile-edit,settings,routes,profiles,updates,about}`, `info`, `askpass-{password,hostkey}`,
   `toast`, `tray-icon-{windows,macos}` - from `SampleData` in a temporary data folder, version 1.0.0, never data of the machine.

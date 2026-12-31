@@ -11,6 +11,7 @@ using ThixTunnel.Core.Business;
 using ThixTunnel.Core.Infrastructure;
 using ThixTunnel.Dialogs;
 using ThixTunnel.Pages;
+using static ThixTunnel.Tests.UiLoop;
 
 namespace ThixTunnel.Tests;
 
@@ -194,7 +195,7 @@ public sealed partial class LanguageTests : IDisposable
         {
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            Thread.Sleep(10);
+            RunFor(TimeSpan.FromMilliseconds(10));
         }
 
         Dispatcher.UIThread.RunJobs();
